@@ -4,16 +4,12 @@ import { ASSETS } from '../data/assets';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem, PlanTask } from '../types';
 import {
   CheckIcon,
-  ChevronRightIcon,
   CloseIcon,
   ExpandIcon,
-  MenuIcon,
   NoteIcon,
   PlusIcon,
-  SearchIcon,
 } from './Icons';
 import {
-  BottomSheet,
   ContextMenuPopover,
   ContextPoint,
   IOS_LAYOUT_SPRING,
@@ -378,14 +374,11 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onSavePostNote,
   onNotify,
 }) => {
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const [activeTopic, setActiveTopic] = useState('Все');
   const [subscribedIds, setSubscribedIds] = useState<Record<string, boolean>>({});
   const [slideIndexes, setSlideIndexes] = useState<Record<string, number>>({});
   const [reactions, setReactions] = useState<Record<string, string>>({});
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
-  const [channelsSheetOpen, setChannelsSheetOpen] = useState(false);
 
   const [ctxState, setCtxState] = useState<{
     post: FeedPost;
@@ -405,22 +398,14 @@ export const FeedView: React.FC<FeedViewProps> = ({
   );
 
   const filteredPosts = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return FEED_POSTS.filter((p) => {
       if (p.mode !== mode.id) return false;
       if (activeTopic !== 'Все' && p.topic !== activeTopic) return false;
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.channelName.toLowerCase().includes(q)
-      );
+      return true;
     });
-  }, [mode.id, activeTopic, query]);
+  }, [mode.id, activeTopic]);
 
   const bentoRows = useMemo(() => {
-    if (query.trim()) {
-      return [{ type: 'search-grid' as const, items: filteredPosts }];
-    }
     const rows: Array<
       | { type: 'pair'; items: FeedPost[] }
       | { type: 'wide'; item: FeedPost }
@@ -443,7 +428,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
       }
     }
     return rows;
-  }, [filteredPosts, query]);
+  }, [filteredPosts]);
 
   const toggleSubscribe = (id: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -480,73 +465,33 @@ export const FeedView: React.FC<FeedViewProps> = ({
   return (
     <LayoutGroup id="feed-bento-group">
       <div className="screen-column-root">
-        {/* Top Bar with Single Global Mode Trigger («Личное ▾») */}
+        {/* Top Bar with Single Global Mode Trigger («Личное ▾») & Agent Most Capsule */}
         <div className="chatlist-top feed-top">
-          <div className="chatlist-header-row">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.93 }}
-              className="icon-circle-btn"
-              onClick={() => setChannelsSheetOpen(true)}
-              title="Разделы и каналы"
-              aria-label="Меню ленты"
-            >
-              <MenuIcon size={20} />
-            </motion.button>
-
+          <div className="feed-header-row">
             <ModeHeaderTrigger
               label={mode.label}
               open={modeModalOpen}
-              showDot
+              showDot={false}
               onClick={onOpenModeModal}
             />
 
             <motion.button
               type="button"
-              whileTap={{ scale: 0.93 }}
-              className="icon-circle-btn"
-              onClick={() => {
-                setSearchOpen((v) => !v);
-                setQuery('');
-              }}
-              title="Поиск по ленте"
-              aria-label="Поиск"
+              whileTap={{ scale: 0.95 }}
+              className="feed-agent-pill"
+              onClick={(e) => onOpenAgentSection('chat', e)}
+              aria-label="Открыть Агент Мост"
+              title="Агент Мост"
             >
-              <SearchIcon size={20} />
+              <img
+                src={ASSETS.agentMost}
+                alt=""
+                className="feed-agent-pill-avatar"
+              />
+              <span className="feed-agent-pill-label">Агент Мост</span>
+              <span className="feed-agent-pill-dot" aria-hidden="true" />
             </motion.button>
           </div>
-
-          <AnimatePresence initial={false}>
-            {searchOpen && (
-              <motion.div
-                className="search-bar-collapse"
-                initial={{ opacity: 0, scale: 0.94, height: 0 }}
-                animate={{ opacity: 1, scale: 1, height: 'auto' }}
-                exit={{ opacity: 0, scale: 0.94, height: 0 }}
-                transition={IOS_POPOVER_SPRING}
-              >
-                <div className="search-bar-inline">
-                  <SearchIcon size={16} style={{ opacity: 0.55 }} />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Поиск по каналам и публикациям..."
-                    autoFocus
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      onClick={() => setQuery('')}
-                      style={{ fontSize: 12, color: 'var(--ink-muted)' }}
-                    >
-                      Сброс
-                    </button>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
 
           {/* Local Topic Sub-tabs strictly inside the Feed screen */}
           <LayoutGroup id={`feed-topics-${mode.id}`}>
@@ -578,21 +523,46 @@ export const FeedView: React.FC<FeedViewProps> = ({
           </LayoutGroup>
         </div>
 
-        {/* Bento Feed Grid */}
+        {/* Scrollable Feed with Top Action Banners & Bento Grid */}
         <div className="feed-view feed-bento-scroll">
-          {bentoRows.length === 0 ? (
-            <div
-              style={{
-                padding: '40px 16px',
-                textAlign: 'center',
-                color: 'var(--ink-muted)',
-                fontSize: 14,
-              }}
+          <div className="feed-top-banners">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              className="feed-action-banner"
+              onClick={(e) => onOpenAgentSection('notes', e)}
             >
-              Ничего не найдено по запросу «{query}»
-            </div>
-          ) : (
-            bentoRows.map((row, idx) => {
+              <span className="feed-banner-icon" aria-hidden="true">
+                <NoteIcon size={18} />
+              </span>
+              <span className="feed-banner-text">
+                <span className="feed-banner-title">Сохранённые заметки</span>
+                <span className="feed-banner-sub">Статьи и идеи</span>
+              </span>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              className="feed-action-banner"
+              onClick={(e) => onOpenAgentSection('chat', e)}
+            >
+              <span className="feed-banner-icon emerald" aria-hidden="true">
+                <img
+                  src={ASSETS.icons.agentLogo}
+                  alt=""
+                  className="feed-banner-agent-logo"
+                />
+              </span>
+              <span className="feed-banner-text">
+                <span className="feed-banner-title">Дайджест Моста</span>
+                <span className="feed-banner-sub">Главное за день</span>
+              </span>
+            </motion.button>
+          </div>
+
+          <div className="feed-bento-rows">
+            {bentoRows.map((row, idx) => {
               if (row.type === 'pair') {
                 return (
                   <div key={`pair-${idx}`} className="feed-bento-row-pair">
@@ -600,20 +570,13 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   </div>
                 );
               }
-              if (row.type === 'wide') {
-                return (
-                  <div key={`wide-${row.item.id}`} className="feed-bento-row-wide">
-                    {renderCardBlock(row.item)}
-                  </div>
-                );
-              }
               return (
-                <div key="search-grid" className="feed-bento-row-pair">
-                  {row.items.map(renderCardBlock)}
+                <div key={`wide-${row.item.id}`} className="feed-bento-row-wide">
+                  {renderCardBlock(row.item)}
                 </div>
               );
-            })
-          )}
+            })}
+          </div>
         </div>
 
         {/* Shared-Element Fullscreen Post View (App Store / iOS Card Zoom + Dimming) */}
@@ -798,63 +761,6 @@ export const FeedView: React.FC<FeedViewProps> = ({
           }
           onClose={() => setCtxState(null)}
         />
-
-        {/* Feed Channels & Agent Sections Bottom Sheet */}
-        <BottomSheet
-          open={channelsSheetOpen}
-          onClose={() => setChannelsSheetOpen(false)}
-          ariaLabel="Каналы и разделы ленты"
-        >
-          <h2 className="sheet-title">Лента · {mode.label}</h2>
-          <p style={{ margin: '-8px 0 14px', textAlign: 'center', fontSize: 13, color: 'var(--ink-secondary)' }}>
-            Быстрый переход к подборкам и разделам Агента Мост
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              className="mode-option-card"
-              style={{ marginBottom: 0 }}
-              onClick={() => {
-                setChannelsSheetOpen(false);
-                onOpenAgentSection('notes');
-              }}
-            >
-              <span className="mode-option-left">
-                <NoteIcon size={20} />
-                <span style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 500 }}>Сохранённые заметки</div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
-                    Статьи и идеи из вашей ленты
-                  </div>
-                </span>
-              </span>
-              <ChevronRightIcon size={16} />
-            </motion.button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              className="mode-option-card"
-              style={{ marginBottom: 0 }}
-              onClick={() => {
-                setChannelsSheetOpen(false);
-                onOpenAgentSection('chat');
-              }}
-            >
-              <span className="mode-option-left">
-                <img src={ASSETS.icons.agentLogo} alt="" className="icon-20 svg-adapt" />
-                <span style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 500 }}>Дайджест от Агента Мост</div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
-                    Краткая сводка главных публикаций за день
-                  </div>
-                </span>
-              </span>
-              <ChevronRightIcon size={16} />
-            </motion.button>
-          </div>
-        </BottomSheet>
       </div>
     </LayoutGroup>
   );

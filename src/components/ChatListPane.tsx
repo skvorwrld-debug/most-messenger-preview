@@ -775,7 +775,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
     <div className={`screen-column-root chats-screen ${expanded ? 'people-expanded' : ''}`}>
       <div className="chatlist-top">
         <div className="chatlist-header">
-          <ModeHeaderTrigger label={mode.label} open={modeModalOpen} onClick={onOpenModeModal} />
+          <ModeHeaderTrigger label={mode.label} open={modeModalOpen} showDot={false} onClick={onOpenModeModal} />
 
           <div className="chatlist-header-pulse" inert={!compact}>
             <AnimatePresence initial={false}>

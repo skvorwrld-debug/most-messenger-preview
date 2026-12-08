@@ -74,10 +74,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div className="screen-column-root">
       <div className="profile-view">
         <div className="profile-hero" style={{ paddingTop: 0, paddingBottom: 20 }}>
-          <div className="profile-hero-topbar" style={{ paddingTop: 54, marginBottom: 12 }}>
+          <div
+            className="profile-hero-topbar"
+            style={{ paddingTop: 'calc(var(--safe-top, 50px) + 4px)', marginBottom: 12 }}
+          >
             <ModeHeaderTrigger
               label={mode.label}
               open={modeModalOpen}
+              showDot={false}
               onClick={onOpenModeModal}
             />
 
