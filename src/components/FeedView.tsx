@@ -9,6 +9,8 @@ import {
   NoteIcon,
   PlusIcon,
 } from './Icons';
+import { Carousel } from './Carousel';
+import { PhotoViewer } from './ChatView';
 import { ImageCompare } from './ImageCompare';
 import {
   ContextMenuPopover,
@@ -419,6 +421,7 @@ interface BentoCardItemProps {
   reaction?: string;
   onToggleSubscribe: (id: string, e: React.MouseEvent) => void;
   onOpenPost: (post: FeedPost) => void;
+  onOpenLightbox: (photos: string[], index: number) => void;
   onSelectSlide: (post: FeedPost, index: number) => void;
   onContext: (post: FeedPost, point: ContextPoint) => void;
 }
@@ -430,11 +433,21 @@ const BentoCardItem: React.FC<BentoCardItemProps> = ({
   reaction,
   onToggleSubscribe,
   onOpenPost,
+  onOpenLightbox,
   onSelectSlide,
   onContext,
 }) => {
   const isWide = post.layout === 'wide';
+  const hasCarousel = post.slides.length > 1;
   const { pressing, handlers } = useLongPress((pt) => onContext(post, pt));
+  const carouselItems = useMemo(
+    () =>
+      post.slides.map((src, index) => ({
+        name: `${post.id}-${index}`,
+        src,
+      })),
+    [post.id, post.slides]
+  );
 
   return (
     <article className="feed-bento-item">
@@ -466,63 +479,103 @@ const BentoCardItem: React.FC<BentoCardItemProps> = ({
         </motion.button>
       </div>
 
-      <motion.div
-        layoutId={`feed-card-${post.id}`}
-        transition={IOS_SPRING}
-        role="button"
-        tabIndex={0}
-        className={`feed-bento-card ${isWide ? 'wide' : 'square'} ${pressing ? 'is-pressing' : ''}`}
-        whileTap={{ scale: 0.96 }}
-        onClick={() => onOpenPost(post)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onOpenPost(post);
-          }
-        }}
-        {...handlers}
-      >
-        <motion.img
-          key={post.slides[activeSlide]}
-          src={post.slides[activeSlide]}
-          alt={post.title}
-          className="feed-bento-img"
-          initial={{ opacity: 0.65, scale: 1.03 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.26 }}
-        />
-        <div className="feed-bento-scrim" />
-
-        {reaction && (
-          <motion.span
-            key={reaction}
-            className="feed-card-reaction-badge"
-            initial={{ scale: 0.4, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={IOS_POPOVER_SPRING}
-          >
-            {reaction}
-          </motion.span>
-        )}
-
-        <div className={`feed-bento-overlay ${isWide ? 'wide' : 'square'}`}>
-          <h3 className="feed-bento-title">{post.title}</h3>
-          <div
-            className={`feed-dots ${isWide ? 'wide' : 'square'}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {post.slides.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                className={`feed-dot ${idx === activeSlide ? 'active' : ''}`}
-                onClick={() => onSelectSlide(post, idx)}
-                aria-label={`Слайд ${idx + 1}`}
-              />
-            ))}
+      {hasCarousel ? (
+        <div
+          className={`feed-carousel-card ${pressing ? 'is-pressing' : ''}`}
+          onContextMenu={handlers.onContextMenu}
+        >
+          {reaction && (
+            <motion.span
+              key={reaction}
+              className="feed-card-reaction-badge"
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={IOS_POPOVER_SPRING}
+            >
+              {reaction}
+            </motion.span>
+          )}
+          <div className="feed-carousel-stage">
+            <Carousel
+              items={carouselItems}
+              spread={132}
+              ariaLabel={`${post.title.replace(/\n/g, ' ')} — карусель из ${post.slides.length} фото`}
+              onSelect={(index) => onOpenLightbox(post.slides, index)}
+            />
           </div>
+          <button
+            type="button"
+            className="feed-carousel-caption"
+            onClick={() => onOpenPost(post)}
+            {...handlers}
+          >
+            <h3 className="feed-compare-title">{post.title.replace(/\n/g, ' ')}</h3>
+            <p className="feed-carousel-excerpt">{post.body}</p>
+            <span className="feed-carousel-meta-row">
+              <span>{post.slides.length} фото · листайте карточки</span>
+              <span className="feed-carousel-read-more">Открыть</span>
+            </span>
+          </button>
         </div>
-      </motion.div>
+      ) : (
+        <motion.div
+          layoutId={`feed-card-${post.id}`}
+          transition={IOS_SPRING}
+          role="button"
+          tabIndex={0}
+          className={`feed-bento-card ${isWide ? 'wide' : 'square'} ${pressing ? 'is-pressing' : ''}`}
+          whileTap={{ scale: 0.96 }}
+          onClick={() => onOpenPost(post)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onOpenPost(post);
+            }
+          }}
+          {...handlers}
+        >
+          <motion.img
+            key={post.slides[activeSlide]}
+            src={post.slides[activeSlide]}
+            alt={post.title}
+            className="feed-bento-img"
+            initial={{ opacity: 0.65, scale: 1.03 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.26 }}
+          />
+          <div className="feed-bento-scrim" />
+
+          {reaction && (
+            <motion.span
+              key={reaction}
+              className="feed-card-reaction-badge"
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={IOS_POPOVER_SPRING}
+            >
+              {reaction}
+            </motion.span>
+          )}
+
+          <div className={`feed-bento-overlay ${isWide ? 'wide' : 'square'}`}>
+            <h3 className="feed-bento-title">{post.title}</h3>
+            <div
+              className={`feed-dots ${isWide ? 'wide' : 'square'}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {post.slides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`feed-dot ${idx === activeSlide ? 'active' : ''}`}
+                  onClick={() => onSelectSlide(post, idx)}
+                  aria-label={`Слайд ${idx + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      )}
     </article>
   );
 };
@@ -540,6 +593,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   const [slideIndexes, setSlideIndexes] = useState<Record<string, number>>({});
   const [reactions, setReactions] = useState<Record<string, string>>({});
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{ photos: string[]; index: number } | null>(null);
 
   const [ctxState, setCtxState] = useState<{
     post: FeedPost;
@@ -549,6 +603,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   useEffect(() => {
     setActiveTopic('Все');
     setExpandedPostId(null);
+    setLightbox(null);
   }, [mode.id]);
 
   const topics = FEED_TOPICS_BY_MODE[mode.id];
@@ -577,18 +632,18 @@ export const FeedView: React.FC<FeedViewProps> = ({
     let i = 0;
     while (i < filteredPosts.length) {
       const current = filteredPosts[i];
-      if (current.layout === 'square') {
+      if (current.slides.length > 1 || current.layout === 'wide') {
+        rows.push({ type: 'wide', item: current });
+        i += 1;
+      } else {
         const next = filteredPosts[i + 1];
-        if (next && next.layout === 'square') {
+        if (next && next.slides.length <= 1 && next.layout === 'square') {
           rows.push({ type: 'pair', items: [current, next] });
           i += 2;
         } else {
           rows.push({ type: 'pair', items: [current] });
           i += 1;
         }
-      } else {
-        rows.push({ type: 'wide', item: current });
-        i += 1;
       }
     }
     return rows;
@@ -623,6 +678,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
       reaction={reactions[post.id]}
       onToggleSubscribe={toggleSubscribe}
       onOpenPost={(p) => setExpandedPostId(p.id)}
+      onOpenLightbox={(photos, index) => setLightbox({ photos, index })}
       onSelectSlide={(p, idx) => advanceSlide(p, idx)}
       onContext={(p, point) => setCtxState({ post: p, point })}
     />
@@ -827,55 +883,83 @@ export const FeedView: React.FC<FeedViewProps> = ({
               onClick={() => setExpandedPostId(null)}
             >
               <motion.article
-                layoutId={`feed-card-${expandedPost.id}`}
+                layoutId={expandedPost.slides.length > 1 ? undefined : `feed-card-${expandedPost.id}`}
+                initial={expandedPost.slides.length > 1 ? { opacity: 0, scale: 0.94, y: 14 } : undefined}
+                animate={expandedPost.slides.length > 1 ? { opacity: 1, scale: 1, y: 0 } : undefined}
+                exit={expandedPost.slides.length > 1 ? { opacity: 0, scale: 0.95, y: 12 } : undefined}
                 transition={IOS_SPRING}
                 className="feed-fullscreen-card"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div
-                  className="feed-fullscreen-media"
-                  onClick={() => advanceSlide(expandedPost)}
-                >
-                  <motion.img
-                    key={expandedPost.slides[slideIndexes[expandedPost.id] ?? 0]}
-                    src={expandedPost.slides[slideIndexes[expandedPost.id] ?? 0]}
-                    alt={expandedPost.title}
-                    className="feed-bento-img"
-                    initial={{ opacity: 0.7, scale: 1.03 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.25 }}
-                  />
-                  <div className="feed-bento-scrim" />
-
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.9 }}
-                    className="feed-fullscreen-close"
-                    onClick={() => setExpandedPostId(null)}
-                    aria-label="Закрыть публикацию"
+                {expandedPost.slides.length > 1 ? (
+                  <div className="feed-fullscreen-carousel">
+                    <Carousel
+                      items={expandedPost.slides.map((src, idx) => ({
+                        name: `${expandedPost.id}-full-${idx}`,
+                        src,
+                      }))}
+                      spread={132}
+                      ariaLabel={`${expandedPost.title.replace(/\n/g, ' ')} — галерея`}
+                      onSelect={(index) =>
+                        setLightbox({ photos: expandedPost.slides, index })
+                      }
+                    />
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.9 }}
+                      className="feed-fullscreen-close"
+                      onClick={() => setExpandedPostId(null)}
+                      aria-label="Закрыть публикацию"
+                    >
+                      <CloseIcon size={18} style={{ color: '#ffffff' }} />
+                    </motion.button>
+                  </div>
+                ) : (
+                  <div
+                    className="feed-fullscreen-media"
+                    onClick={() => advanceSlide(expandedPost)}
                   >
-                    <CloseIcon size={18} style={{ color: '#ffffff' }} />
-                  </motion.button>
+                    <motion.img
+                      key={expandedPost.slides[slideIndexes[expandedPost.id] ?? 0]}
+                      src={expandedPost.slides[slideIndexes[expandedPost.id] ?? 0]}
+                      alt={expandedPost.title}
+                      className="feed-bento-img"
+                      initial={{ opacity: 0.7, scale: 1.03 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.25 }}
+                    />
+                    <div className="feed-bento-scrim" />
 
-                  <div className="feed-fullscreen-media-bottom">
-                    <div className="feed-dots wide">
-                      {expandedPost.slides.map((_, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          className={`feed-dot ${
-                            idx === (slideIndexes[expandedPost.id] ?? 0) ? 'active' : ''
-                          }`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            advanceSlide(expandedPost, idx);
-                          }}
-                          aria-label={`Слайд ${idx + 1}`}
-                        />
-                      ))}
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.9 }}
+                      className="feed-fullscreen-close"
+                      onClick={() => setExpandedPostId(null)}
+                      aria-label="Закрыть публикацию"
+                    >
+                      <CloseIcon size={18} style={{ color: '#ffffff' }} />
+                    </motion.button>
+
+                    <div className="feed-fullscreen-media-bottom">
+                      <div className="feed-dots wide">
+                        {expandedPost.slides.map((_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={`feed-dot ${
+                              idx === (slideIndexes[expandedPost.id] ?? 0) ? 'active' : ''
+                            }`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              advanceSlide(expandedPost, idx);
+                            }}
+                            aria-label={`Слайд ${idx + 1}`}
+                          />
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
                 <motion.div
                   className="feed-fullscreen-body"
@@ -996,6 +1080,14 @@ export const FeedView: React.FC<FeedViewProps> = ({
           }
           onClose={() => setCtxState(null)}
         />
+
+        {lightbox && (
+          <PhotoViewer
+            photos={lightbox.photos}
+            initialIndex={lightbox.index}
+            onClose={() => setLightbox(null)}
+          />
+        )}
       </div>
     </LayoutGroup>
   );

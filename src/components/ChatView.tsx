@@ -5,6 +5,7 @@ import { AnimatePresence, PanInfo, motion, useDragControls } from 'framer-motion
 import { ASSETS } from '../data/assets';
 import { AgentSection, ChatItem, ChatMessage, NoteItem } from '../types';
 import { Avatar } from './Avatar';
+import { Carousel } from './Carousel';
 import { WeddingAutopilotCard } from './WeddingAutopilotCard';
 import {
   BellIcon,
@@ -157,15 +158,18 @@ const resolveSenderAvatar = (sender: string, isAgent?: boolean): AvatarSpec => {
   };
 };
 
-interface PhotoViewerProps {
+export interface PhotoViewerProps {
   photos: string[];
+  initialIndex?: number;
   onClose: () => void;
 }
 
-const PhotoViewer: React.FC<PhotoViewerProps> = ({ photos, onClose }) => {
+export const PhotoViewer: React.FC<PhotoViewerProps> = ({ photos, initialIndex = 0, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    Math.min(Math.max(0, initialIndex), Math.max(0, photos.length - 1))
+  );
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const photo = photos[index];
   const move = (offset: number) => {
@@ -255,7 +259,7 @@ interface MessageBubbleItemProps {
   showSenderName: boolean;
   showAvatarColumn?: boolean;
   showAvatar?: boolean;
-  onOpenPhotos: (photos: string[]) => void;
+  onOpenPhotos: (photos: string[], initialIndex?: number) => void;
   onContext: (msg: ChatMessage, point: ContextPoint) => void;
   onReact?: (messageId: string, emoji: string) => void;
   onSelectMeetingSlot: (messageId: string, slot: string) => void;
@@ -289,8 +293,18 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
   const reactionEntries = Object.entries(msg.reactions ?? {}).filter(([, count]) => count > 0);
   const hasRichAgentCard = Boolean(msg.telemostCard || msg.summaryCard || msg.contextCard);
   const photos = msg.photos ?? [];
+  const hasMultiPhotos = photos.length > 1;
   const previewPhotos = photos.slice(0, 3);
-  const hasGallery = previewPhotos.length > 0;
+  const hasGallery = photos.length > 0;
+  const carouselItems = useMemo(
+    () =>
+      photos.slice(0, 5).map((src, index) => ({
+        name: `${msg.id}-${index}`,
+        src,
+      })),
+    [msg.id, photos],
+  );
+  const hiddenCarouselPhotos = Math.max(0, photos.length - carouselItems.length);
   const hiddenPhotos = Math.max(photos.length - previewPhotos.length, msg.extraPhotosCount ?? 0);
   const hasTags = Boolean(msg.repliesCount || msg.important);
   const showBubble = !hasGallery || Boolean(
@@ -332,14 +346,40 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
         </div>
       )}
 
-      {hasGallery && (
+      {hasGallery && hasMultiPhotos ? (
+        <div
+          className="msg-photo-carousel"
+          onContextMenu={handlers.onContextMenu}
+        >
+          <Carousel
+            items={carouselItems}
+            spread={108}
+            ariaLabel={`Галерея, ${photos.length} фото`}
+            onSelect={(index) => onOpenPhotos(photos, index)}
+          />
+          {hiddenCarouselPhotos > 0 && (
+            <button
+              type="button"
+              className="msg-photo-carousel-more"
+              onClick={() => onOpenPhotos(photos, carouselItems.length)}
+              aria-label={`Показать все ${photos.length} фото`}
+            >
+              +{hiddenCarouselPhotos} фото
+            </button>
+          )}
+          <span className="msg-photo-time">
+            {msg.time}
+            {msg.isMine && <ReadDoubleCheckIcon size={14} />}
+          </span>
+        </div>
+      ) : hasGallery ? (
         <motion.button
           type="button"
           className="msg-photo-fan"
           data-preview-count={previewPhotos.length}
           aria-label={`Открыть галерею, ${photos.length} фото`}
           whileTap={{ scale: 0.975 }}
-          onClick={() => onOpenPhotos(photos)}
+          onClick={() => onOpenPhotos(photos, 0)}
           {...handlers}
         >
           {previewPhotos.map((src, index) => (
@@ -351,7 +391,7 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
             {msg.isMine && <ReadDoubleCheckIcon size={14} />}
           </span>
         </motion.button>
-      )}
+      ) : null}
 
       {showBubble && <motion.div
         whileTap={{ scale: 0.985 }}
@@ -803,7 +843,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [replyDraft, setReplyDraft] = useState<{ sender: string; text: string } | null>(null);
   const [msgCtx, setMsgCtx] = useState<{ msg: ChatMessage; point: ContextPoint } | null>(null);
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
-  const [activePhotos, setActivePhotos] = useState<string[] | null>(null);
+  const [activePhotos, setActivePhotos] = useState<{ photos: string[]; index: number } | null>(null);
   const [demoChatId, setDemoChatId] = useState<string | undefined>();
   const [frozenChatIds, setFrozenChatIds] = useState<Record<string, boolean>>({});
   const [freezeNoticeMap, setFreezeNoticeMap] = useState<Record<string, string>>({});
@@ -1149,7 +1189,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
               showSenderName={showSenderName}
               showAvatarColumn={showAvatarColumn}
               showAvatar={showAvatar}
-              onOpenPhotos={setActivePhotos}
+              onOpenPhotos={(photosList, initialIndex = 0) =>
+                setActivePhotos({ photos: photosList, index: initialIndex })
+              }
               onContext={(m, point) => setMsgCtx({ msg: m, point })}
               onReact={onReactMessage}
               onSelectMeetingSlot={onSelectMeetingSlot}
@@ -1427,7 +1469,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
         onClose={() => setMsgCtx(null)}
       />
 
-      {activePhotos && <PhotoViewer photos={activePhotos} onClose={() => setActivePhotos(null)} />}
+      {activePhotos && (
+        <PhotoViewer
+          photos={activePhotos.photos}
+          initialIndex={activePhotos.index}
+          onClose={() => setActivePhotos(null)}
+        />
+      )}
 
       <ChatSettingsSheet
         open={settingsSheetOpen}
