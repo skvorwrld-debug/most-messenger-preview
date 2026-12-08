@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="72.48" height="72.48" viewBox="0 0 72.48 72.48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Button" filter="url(#filter0_d_0_572)">
+<path d="M12.08 36.24C12.08 22.8968 22.8968 12.08 36.24 12.08V12.08C49.5832 12.08 60.4 22.8968 60.4 36.24V36.24C60.4 49.5832 49.5832 60.4 36.24 60.4V60.4C22.8968 60.4 12.08 49.5832 12.08 36.24V36.24Z" fill="white" style="fill:white;fill-opacity:1;" shape-rendering="crispEdges"/>
+<path id="Color-layer" d="M28.7379 34.74C29.5664 34.74 30.2379 35.4116 30.2379 36.24C30.2379 37.0684 29.5664 37.74 28.7379 37.74C27.9095 37.74 27.2379 37.0684 27.2379 36.24C27.2379 35.4116 27.9095 34.74 28.7379 34.74ZM36.2399 34.74C37.0683 34.74 37.7399 35.4116 37.7399 36.24C37.7399 37.0684 37.0683 37.74 36.2399 37.74C35.4115 37.74 34.7399 37.0684 34.7399 36.24C34.7399 35.4116 35.4115 34.74 36.2399 34.74ZM43.7418 34.74C44.5703 34.74 45.2418 35.4116 45.2418 36.24C45.2418 37.0684 44.5703 37.74 43.7418 37.74C42.9135 37.7399 42.2418 37.0684 42.2418 36.24C42.2418 35.4116 42.9135 34.7401 43.7418 34.74Z" fill="#0E0E10" style="fill:#0E0E10;fill:color(display-p3 0.0543 0.0550 0.0609);fill-opacity:1;"/>
+</g>
+<defs>
+<filter id="filter0_d_0_572" x="0" y="0" width="72.48" height="72.48" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="6.04"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.133333 0 0 0 0 0.145098 0 0 0 0 0.168627 0 0 0 0.07 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_572"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_572" result="shape"/>
+</filter>
+</defs>
+</svg>
