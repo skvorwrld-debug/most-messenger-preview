@@ -3197,15 +3197,51 @@ button {
    =========================== */
 
 .feed-top {
-  padding-bottom: 8px;
+  padding-bottom: 10px;
 }
 
-.feed-header-row {
-  display: flex;
+.feed-topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 36px;
+  column-gap: 10px;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   min-height: 36px;
+}
+
+.feed-filter-btn {
+  --feed-filter-bg: #ffffff;
+  grid-column: 3;
+  justify-self: end;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9999px;
+  background: var(--feed-filter-bg);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: none;
+  color: #111318;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.feed-filter-btn:active {
+  transform: scale(0.94);
+}
+
+.feed-filter-btn:focus-visible {
+  outline: 2px solid var(--accent-green);
+  outline-offset: 2px;
+}
+
+[data-theme='dark'] .feed-filter-btn {
+  --feed-filter-bg: #1c1f26;
+  background: var(--feed-filter-bg);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f9fafb;
 }
 
 .feed-mode-dot {
