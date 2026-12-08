@@ -695,98 +695,170 @@ function AppContent() {
     };
   };
 
+  const sendAgentMessage = (text: string, replyTo?: { sender: string; text: string }) => {
+    const time = nowTime();
+    const mentionsInlineAgent = /@агент\b|@агент/i.test(text);
+    const targetMode = modeId;
+    const targetModeObj = mode;
+    const targetKey = `agent-${targetMode}`;
+    const modeChatsSnapshot = chats.filter((c) => c.mode === targetMode);
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      sender: targetModeObj.profileName,
+      isMine: true,
+      text,
+      time,
+      replyTo,
+    };
+    setAgentMessagesByMode((prev) => ({
+      ...prev,
+      [targetMode]: [...prev[targetMode], userMsg],
+    }));
+
+    if (mentionsInlineAgent) {
+      setThinkingByTarget((prev) => ({ ...prev, [targetKey]: true }));
+      window.setTimeout(() => {
+        setThinkingByTarget((prev) => ({ ...prev, [targetKey]: false }));
+        const { message } = createInlineAgentCardReply(text, undefined, targetModeObj);
+        setAgentMessagesByMode((prev) => ({
+          ...prev,
+          [targetMode]: [...prev[targetMode], message],
+        }));
+      }, 1000);
+      return;
+    }
+
+    setThinkingByTarget((prev) => ({ ...prev, [targetKey]: true }));
+    window.setTimeout(() => {
+      setThinkingByTarget((prev) => ({ ...prev, [targetKey]: false }));
+      const lower = text.toLowerCase();
+      const targetModeLabel = targetModeObj.label;
+      let reply: ChatMessage;
+
+      if (/(сводк|непрочитан|главн.*чат|чат.*сегодн|итог.*чат)/i.test(lower)) {
+        const prioritized = [
+          ...modeChatsSnapshot.filter((c) => (c.unreadCount ?? 0) > 0),
+          ...modeChatsSnapshot.filter((c) => !(c.unreadCount ?? 0)),
+        ].slice(0, 3);
+        const bullets =
+          prioritized.length > 0
+            ? prioritized.map((c) => {
+                const unreadTag = c.unreadCount ? ` (+${c.unreadCount})` : '';
+                return `${c.name}${unreadTag}: ${c.lastMessage}`;
+              })
+            : [
+                'Непрочитанных срочных сообщений в этом режиме сейчас нет.',
+                'Все важные договорённости и файлы синхронизированы в Заметках.',
+                'Свободное окно для звонков сегодня — с 16:00 до 16:30.',
+              ];
+        reply = {
+          id: `a-${Date.now()}`,
+          sender: 'Агент Мост',
+          isAgent: true,
+          text: '',
+          time: nowTime(),
+          summaryCard: {
+            title: `Сводка чатов · ${targetModeLabel}`,
+            bullets,
+          },
+        };
+      } else if (/(иде|совет|лент|подборк|пост)/i.test(lower)) {
+        const feedIdeasByMode: Record<AppModeId, string[]> = {
+          personal: [
+            'Дом и свет: добавьте тёплый рассеянный свет 2700K, фактурный текстиль и керамику — интерьер обновится за один день без ремонта.',
+            'Весенний гардероб: базовая капсула из мягкого тренча, плотного денима и кроссовок с пружинящей подошвой для долгих прогулок.',
+            'Идея на выходные: утренний фильтр в камерной кофейне и лёгкий хайк или выезд к озеру в часе от города.',
+          ],
+          work: [
+            'Дизайн-система: внедрите единые токены движения и отступов из релиза 2.4 для быстрой передачи макетов во фронтенд.',
+            'Встречи в Телемосте: используйте ИИ-саммари звонков и тихие часы до 18:00 — это экономит до 4 часов в неделю.',
+            'Питч «Плюха»: сфокусируйтесь на модели подписки на часы (10/20/30 ч) и бронировании капсул в один тап.',
+          ],
+          hobby: [
+            'Вечер пятницы: устройте просмотр камерного кино с тёплым плёночным светом и атмосферным саундтреком.',
+            'Интерьер: присмотритесь к локальным настольным лампам из шамота с льняным абажуром и сочетанию светлого дуба с текстилем.',
+            'Субботний маршрут: 14-километровая тропа вдоль соснового берега к пирсу на закате — возьмите термос и плёночную камеру.',
+          ],
+        };
+        reply = {
+          id: `a-${Date.now()}`,
+          sender: 'Агент Мост',
+          isAgent: true,
+          text: '',
+          time: nowTime(),
+          summaryCard: {
+            title: `Идеи из ленты · ${targetModeLabel}`,
+            bullets: feedIdeasByMode[targetMode],
+          },
+        };
+      } else if (lower.includes('встреч') || lower.includes('созвон') || lower.includes('план')) {
+        reply = {
+          id: `a-${Date.now()}`,
+          sender: 'Агент Мост',
+          isAgent: true,
+          text: `Подобрал свободные слоты в режиме «${targetModeLabel}» на сегодня:`,
+          time: nowTime(),
+          meetingOffer: {
+            title: text,
+            slots: ['13:00', '15:00', '16:00', '17:00'],
+          },
+        };
+      } else if (lower.includes('заметк') || lower.includes('запиш')) {
+        const newNote: NoteItem = {
+          id: `note-${Date.now()}`,
+          mode: targetMode,
+          title: 'Запись от Агента',
+          body: text,
+          date: '09.03.2026',
+          tag: targetModeLabel,
+          tagColor: targetMode === 'work' ? '#6f85f7' : targetMode === 'hobby' ? '#f0a14a' : '#72c2bb',
+        };
+        setNotes((prev) => [newNote, ...prev]);
+        reply = {
+          id: `a-${Date.now()}`,
+          sender: 'Агент Мост',
+          isAgent: true,
+          text: `Готово! Сохранил это в Заметки режима «${targetModeLabel}»:`,
+          time: nowTime(),
+          notePreview: {
+            noteId: newNote.id,
+            title: newNote.title,
+            body: newNote.body,
+            date: newNote.date,
+            tag: newNote.tag,
+            tagColor: newNote.tagColor,
+          },
+        };
+      } else {
+        reply = {
+          id: `a-${Date.now()}`,
+          sender: 'Агент Мост',
+          isAgent: true,
+          text: `Принял в контекст «${targetModeLabel}»! Могу добавить это в Планы на 9 марта, сохранить в Заметки или прикрепить к папке в Материалах. Откройте «Меню» снизу, чтобы перейти в нужный раздел.`,
+          time: nowTime(),
+        };
+      }
+      setAgentMessagesByMode((prev) => ({
+        ...prev,
+        [targetMode]: [...prev[targetMode], reply],
+      }));
+    }, 650);
+  };
+
+  const handleOpenAgentWithPrompt = (prompt: string) => {
+    setIsAgentActive(true);
+    setAgentSection('chat');
+    setMobileDetailOpen(true);
+    sendAgentMessage(prompt);
+  };
+
   const handleSendMessage = (text: string, replyTo?: { sender: string; text: string }) => {
     const time = nowTime();
     const mentionsInlineAgent = /@агент\b|@агент/i.test(text);
 
     if (isAgentActive) {
-      const targetMode = modeId;
-      const targetModeObj = mode;
-      const targetKey = `agent-${targetMode}`;
-      const userMsg: ChatMessage = {
-        id: `u-${Date.now()}`,
-        sender: mode.profileName,
-        isMine: true,
-        text,
-        time,
-        replyTo,
-      };
-      setAgentMessagesByMode((prev) => ({
-        ...prev,
-        [targetMode]: [...prev[targetMode], userMsg],
-      }));
-
-      if (mentionsInlineAgent) {
-        setThinkingByTarget((prev) => ({ ...prev, [targetKey]: true }));
-        window.setTimeout(() => {
-          setThinkingByTarget((prev) => ({ ...prev, [targetKey]: false }));
-          const { message } = createInlineAgentCardReply(text, undefined, targetModeObj);
-          setAgentMessagesByMode((prev) => ({
-            ...prev,
-            [targetMode]: [...prev[targetMode], message],
-          }));
-        }, 1000);
-        return;
-      }
-
-      setThinkingByTarget((prev) => ({ ...prev, [targetKey]: true }));
-      window.setTimeout(() => {
-        setThinkingByTarget((prev) => ({ ...prev, [targetKey]: false }));
-        const lower = text.toLowerCase();
-        const targetModeLabel = targetModeObj.label;
-        let reply: ChatMessage;
-        if (lower.includes('встреч') || lower.includes('созвон') || lower.includes('план')) {
-          reply = {
-            id: `a-${Date.now()}`,
-            sender: 'Агент Мост',
-            isAgent: true,
-            text: `Подобрал свободные слоты в режиме «${targetModeLabel}» на сегодня:`,
-            time: nowTime(),
-            meetingOffer: {
-              title: text,
-              slots: ['13:00', '15:00', '16:00', '17:00'],
-            },
-          };
-        } else if (lower.includes('заметк') || lower.includes('запиш')) {
-          const newNote: NoteItem = {
-            id: `note-${Date.now()}`,
-            mode: targetMode,
-            title: 'Запись от Агента',
-            body: text,
-            date: '09.03.2026',
-            tag: targetModeLabel,
-            tagColor: targetMode === 'work' ? '#6f85f7' : targetMode === 'hobby' ? '#f0a14a' : '#72c2bb',
-          };
-          setNotes((prev) => [newNote, ...prev]);
-          reply = {
-            id: `a-${Date.now()}`,
-            sender: 'Агент Мост',
-            isAgent: true,
-            text: `Готово! Сохранил это в Заметки режима «${targetModeLabel}»:`,
-            time: nowTime(),
-            notePreview: {
-              noteId: newNote.id,
-              title: newNote.title,
-              body: newNote.body,
-              date: newNote.date,
-              tag: newNote.tag,
-              tagColor: newNote.tagColor,
-            },
-          };
-        } else {
-          reply = {
-            id: `a-${Date.now()}`,
-            sender: 'Агент Мост',
-            isAgent: true,
-            text: `Принял в контекст «${targetModeLabel}»! Могу добавить это в Планы на 9 марта, сохранить в Заметки или прикрепить к папке в Материалах. Откройте «Меню» снизу, чтобы перейти в нужный раздел.`,
-            time: nowTime(),
-          };
-        }
-        setAgentMessagesByMode((prev) => ({
-          ...prev,
-          [targetMode]: [...prev[targetMode], reply],
-        }));
-      }, 650);
+      sendAgentMessage(text, replyTo);
     } else if (selectedChatId) {
       const targetChatId = selectedChatId;
       const activeModeSnapshot = mode;
@@ -1246,6 +1318,7 @@ function AppContent() {
           onOpenModeModal={() => setModeModalOpen(true)}
           onStartCall={() => startCall()}
           onOpenAgentSection={handleOpenAgent}
+          onOpenAgentPrompt={handleOpenAgentWithPrompt}
           onOpenNote={(n) => setActiveNote(n)}
           onSavePostNote={(title, body) => handleCreateNote(title, body, 'Лента', '#16c65b')}
           onNotify={notify}
