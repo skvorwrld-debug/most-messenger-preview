@@ -1318,7 +1318,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <input
               ref={inputRef}
               type="text"
-              placeholder={isAgent ? 'Спросите Агента Мост…' : 'Сообщение…'}
+              placeholder="Сообщение"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
