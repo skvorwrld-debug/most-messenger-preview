@@ -843,14 +843,8 @@ function Card({
            rotation the card's z points off to one side and
            "back" stops meaning back */
         transform: `translateZ(${(-10 * deep * lit).toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`,
-        /* ── ONE SHADOW, AND IT DOES NOT MOVE ─────────────
-           It tightened as the card sank, which is the honest
-           physics, and on four cards it was four shadows
-           resizing as the pointer crossed them — the ring
-           flickering rather than one card being touched. The
-           dent and the rim say the card went back; the shadow
-           only has to say it is off the ground. */
-        boxShadow: "0 12px 28px -10px rgba(var(--shadow-rgb), 0.28)",
+        border: "1px solid var(--border-flat)",
+        boxShadow: "none",
       }}
     >
       {/* the dent, and the rim opposite it. The shadow pools

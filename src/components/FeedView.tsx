@@ -105,6 +105,14 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
 
 const NotesBookmarkSticker: React.FC = () => (
   <svg viewBox="0 0 54 54" fill="none" aria-hidden="true">
+    {/* Crisp 1px outer die-cut hairline border for flat separation */}
+    <path
+      d="M11 11.5C11 8.46 13.46 6 16.5 6H34.5C37.54 6 40 8.46 40 11.5V35.2L31.2 44H16.5C13.46 44 11 41.54 11 38.5V11.5Z"
+      fill="none"
+      stroke="var(--border-flat)"
+      strokeWidth="7.4"
+      strokeLinejoin="round"
+    />
     {/* Thick 2.5px die-cut white sticker silhouette */}
     <path
       d="M11 11.5C11 8.46 13.46 6 16.5 6H34.5C37.54 6 40 8.46 40 11.5V35.2L31.2 44H16.5C13.46 44 11 41.54 11 38.5V11.5Z"
@@ -150,6 +158,13 @@ const NotesBookmarkSticker: React.FC = () => (
     {/* Glossy yellow 4-point sparkle die-cut badge */}
     <path
       d="M42.5 16.5C43.2 20.1 45.4 22.3 49 23C45.4 23.7 43.2 25.9 42.5 29.5C41.8 25.9 39.6 23.7 36 23C39.6 22.3 41.8 20.1 42.5 16.5Z"
+      fill="none"
+      stroke="var(--border-flat)"
+      strokeWidth="6.4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M42.5 16.5C43.2 20.1 45.4 22.3 49 23C45.4 23.7 43.2 25.9 42.5 29.5C41.8 25.9 39.6 23.7 36 23C39.6 22.3 41.8 20.1 42.5 16.5Z"
       fill="#FFE600"
       stroke="#FFFFFF"
       strokeWidth="4"
@@ -164,6 +179,17 @@ const NotesBookmarkSticker: React.FC = () => (
 
 const DigestSparkSticker: React.FC = () => (
   <svg viewBox="0 0 58 52" fill="none" aria-hidden="true">
+    {/* Crisp 1px outer die-cut hairline border for flat separation */}
+    <rect
+      x="7"
+      y="12"
+      width="36"
+      height="28"
+      rx="14"
+      fill="none"
+      stroke="var(--border-flat)"
+      strokeWidth="7.4"
+    />
     {/* Emerald AI pill cloud with thick die-cut white border */}
     <rect
       x="7"
@@ -193,6 +219,13 @@ const DigestSparkSticker: React.FC = () => (
     <circle cx="19.8" cy="24.8" r="0.95" fill="#FFFFFF" />
     <circle cx="30.8" cy="24.8" r="0.95" fill="#FFFFFF" />
     {/* Yellow lightning / AI spark sticker overlapping top-right */}
+    <path
+      d="M45 4.5L38.2 16.2H44L41.8 25.5L51.2 13.5H45.2L47.6 4.5H45Z"
+      fill="none"
+      stroke="var(--border-flat)"
+      strokeWidth="6.8"
+      strokeLinejoin="round"
+    />
     <path
       d="M45 4.5L38.2 16.2H44L41.8 25.5L51.2 13.5H45.2L47.6 4.5H45Z"
       fill="#FFE600"
