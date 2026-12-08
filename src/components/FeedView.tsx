@@ -480,7 +480,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.anyaFilatova,
     title: 'Главные вещи этой недели: что носить весной',
     body: 'Собрали лаконичную капсулу на раннюю весну: мягкий тренч свободного кроя, плотный деним и тактильный трикотаж в спокойных оттенках.',
-    slides: [ASSETS.feedFashion, ASSETS.matInterior, ASSETS.feedCoffee],
+    slides: [ASSETS.feedFashion],
   },
   {
     id: 'fp-2',
@@ -492,7 +492,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.antonPapilov,
     title: 'Кроссовки, в которых удобно не только бегать',
     body: 'Пять силуэтов с пружинящей подошвой для долгих прогулок по городу, путешествий и рабочих будней без усталости.',
-    slides: [ASSETS.feedSneakers, ASSETS.matTracks, ASSETS.feedFashion],
+    slides: [ASSETS.feedSneakers],
   },
   {
     id: 'fp-3',
@@ -516,7 +516,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.daria,
     title: 'Где пить лучший фильтр в городе на выходных',
     body: 'Гид по камерным спешелти-кофейням со свежей обжаркой, утренней выпечкой и тихими столиками у окна.',
-    slides: [ASSETS.feedCoffee, ASSETS.matInterior, ASSETS.feedFashion],
+    slides: [ASSETS.feedCoffee],
   },
   {
     id: 'fp-5',
@@ -528,7 +528,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.alexandra,
     title: 'Пять деталей, которые сразу обновят комнату',
     body: 'Тёплый рассеянный свет, фактурный текстиль и керамика ручной работы — быстрые акценты без ремонта.',
-    slides: [ASSETS.matInterior, ASSETS.feedCoffee, ASSETS.matVacation],
+    slides: [ASSETS.matInterior],
   },
   {
     id: 'fp-6',
@@ -554,7 +554,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.callDaria,
     title: 'Новые токены движения и отступов в релизе 2.4',
     body: 'Как единая сетка и пружинная физика упростили передачу макетов между дизайном и фронтендом без потери деталей.',
-    slides: [ASSETS.matInterior, ASSETS.feedFashion, ASSETS.feedSneakers],
+    slides: [ASSETS.matInterior],
   },
   {
     id: 'fp-w-2',
@@ -566,7 +566,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.callNastya,
     title: 'Как ИИ-саммари звонков экономят команде 4 часа в неделю',
     body: 'Разбираем реальные сценарии Телемоста и Агента Мост: быстрые итоги встреч и прозрачные статусы без лишних синков.',
-    slides: [ASSETS.feedCoffee, ASSETS.matShengen, ASSETS.feedMountains],
+    slides: [ASSETS.feedCoffee],
   },
   {
     id: 'fp-w-3',
@@ -590,7 +590,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.antonBelyaev,
     title: 'Тихие часы до 18:00: правила асинхронной работы',
     body: 'Почему изоляция рабочих и личных уведомлений помогает удерживать глубокий фокус в течение спринта.',
-    slides: [ASSETS.feedSneakers, ASSETS.feedCoffee, ASSETS.matTracks],
+    slides: [ASSETS.feedSneakers],
   },
   {
     id: 'fp-w-5',
@@ -602,7 +602,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.daria,
     title: 'Микровзаимодействия, которые ощущаются тактильно',
     body: 'Пружинные переходы, общий контекст карточек и бережная работа со вниманием пользователя.',
-    slides: [ASSETS.matTracks, ASSETS.matInterior, ASSETS.feedFashion],
+    slides: [ASSETS.matTracks],
   },
 
   // ——— Увлечение ———
@@ -616,7 +616,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.nastya,
     title: 'Пять камерных фильмов с безупречным светом в кадре',
     body: 'Что посмотреть в пятницу вечером: тёплая плёнка, неспешные диалоги и саундтреки, которые хочется переслушивать.',
-    slides: [ASSETS.matTracks, ASSETS.feedCoffee, ASSETS.feedFashion],
+    slides: [ASSETS.matTracks],
   },
   {
     id: 'fp-h-2',
@@ -628,7 +628,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.evgenia,
     title: 'Локальные мастерские настольных ламп из шамота',
     body: 'Гид по небольшим студиям: матовая глазурь, льняные абажуры и мягкая температура 2700K для вечернего уюта.',
-    slides: [ASSETS.matInterior, ASSETS.matVacation, ASSETS.feedCoffee],
+    slides: [ASSETS.matInterior],
   },
   {
     id: 'fp-h-3',
@@ -652,7 +652,7 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.alexandra,
     title: 'Как сочетать светлый дуб и фактурный текстиль',
     body: 'Простые приёмы зонирования уголка для чтения без перегрузки пространства.',
-    slides: [ASSETS.feedCoffee, ASSETS.matInterior, ASSETS.matVacation],
+    slides: [ASSETS.feedCoffee],
   },
   {
     id: 'fp-h-5',
@@ -664,31 +664,27 @@ const FEED_POSTS: FeedPost[] = [
     channelAvatar: ASSETS.bella,
     title: 'Что взять в короткую поездку за город весной',
     body: 'Компактный чек-лист: термос, ветровка, плёночная камера и любимый плейлист в дорогу.',
-    slides: [ASSETS.matVacation, ASSETS.feedSneakers, ASSETS.feedMountains],
+    slides: [ASSETS.matVacation],
   },
 ];
 
 interface BentoCardItemProps {
   post: FeedPost;
-  activeSlide: number;
   isSubscribed: boolean;
   reaction?: string;
   onToggleSubscribe: (id: string, e: React.MouseEvent) => void;
   onOpenPost: (post: FeedPost) => void;
   onOpenLightbox: (photos: string[], index: number) => void;
-  onSelectSlide: (post: FeedPost, index: number) => void;
   onContext: (post: FeedPost, point: ContextPoint) => void;
 }
 
 const BentoCardItem: React.FC<BentoCardItemProps> = ({
   post,
-  activeSlide,
   isSubscribed,
   reaction,
   onToggleSubscribe,
   onOpenPost,
   onOpenLightbox,
-  onSelectSlide,
   onContext,
 }) => {
   const isWide = post.layout === 'wide';
@@ -696,11 +692,13 @@ const BentoCardItem: React.FC<BentoCardItemProps> = ({
   const { pressing, handlers } = useLongPress((pt) => onContext(post, pt));
   const carouselItems = useMemo(
     () =>
-      post.slides.map((src, index) => ({
-        name: `${post.id}-${index}`,
-        src,
-      })),
-    [post.id, post.slides]
+      hasCarousel
+        ? post.slides.map((src, index) => ({
+            name: `${post.id}-${index}`,
+            src,
+          }))
+        : [],
+    [hasCarousel, post.id, post.slides]
   );
 
   return (
@@ -788,14 +786,11 @@ const BentoCardItem: React.FC<BentoCardItemProps> = ({
           }}
           {...handlers}
         >
-          <motion.img
-            key={post.slides[activeSlide]}
-            src={post.slides[activeSlide]}
+          <img
+            src={post.slides[0]}
             alt={post.title}
             className="feed-bento-img"
-            initial={{ opacity: 0.65, scale: 1.03 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.26 }}
+            draggable={false}
           />
           <div className="feed-bento-scrim" />
 
@@ -813,20 +808,6 @@ const BentoCardItem: React.FC<BentoCardItemProps> = ({
 
           <div className={`feed-bento-overlay ${isWide ? 'wide' : 'square'}`}>
             <h3 className="feed-bento-title">{post.title}</h3>
-            <div
-              className={`feed-dots ${isWide ? 'wide' : 'square'}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {post.slides.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className={`feed-dot ${idx === activeSlide ? 'active' : ''}`}
-                  onClick={() => onSelectSlide(post, idx)}
-                  aria-label={`Слайд ${idx + 1}`}
-                />
-              ))}
-            </div>
           </div>
         </motion.div>
       )}
@@ -848,7 +829,6 @@ export const FeedView: React.FC<FeedViewProps> = ({
   const [activeDigestGroupId, setActiveDigestGroupId] = useState<string | null>(null);
   const [plusMenuAnchor, setPlusMenuAnchor] = useState<ContextPoint | null>(null);
   const [subscribedIds, setSubscribedIds] = useState<Record<string, boolean>>({});
-  const [slideIndexes, setSlideIndexes] = useState<Record<string, number>>({});
   const [reactions, setReactions] = useState<Record<string, string>>({});
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ photos: string[]; index: number } | null>(null);
@@ -1246,25 +1226,15 @@ export const FeedView: React.FC<FeedViewProps> = ({
     });
   };
 
-  const advanceSlide = (post: FeedPost, index?: number) => {
-    setSlideIndexes((prev) => {
-      const cur = prev[post.id] ?? 0;
-      const next = typeof index === 'number' ? index : (cur + 1) % post.slides.length;
-      return { ...prev, [post.id]: next };
-    });
-  };
-
   const renderCardBlock = (post: FeedPost) => (
     <BentoCardItem
       key={post.id}
       post={post}
-      activeSlide={slideIndexes[post.id] ?? 0}
       isSubscribed={Boolean(subscribedIds[post.id])}
       reaction={reactions[post.id]}
       onToggleSubscribe={toggleSubscribe}
       onOpenPost={(p) => setExpandedPostId(p.id)}
       onOpenLightbox={(photos, index) => setLightbox({ photos, index })}
-      onSelectSlide={(p, idx) => advanceSlide(p, idx)}
       onContext={(p, point) => setCtxState({ post: p, point })}
     />
   );
@@ -1905,16 +1875,13 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 ) : (
                   <div
                     className="feed-fullscreen-media"
-                    onClick={() => advanceSlide(expandedPost)}
+                    onClick={() => setLightbox({ photos: expandedPost.slides, index: 0 })}
                   >
-                    <motion.img
-                      key={expandedPost.slides[slideIndexes[expandedPost.id] ?? 0]}
-                      src={expandedPost.slides[slideIndexes[expandedPost.id] ?? 0]}
+                    <img
+                      src={expandedPost.slides[0]}
                       alt={expandedPost.title}
                       className="feed-bento-img"
-                      initial={{ opacity: 0.7, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.25 }}
+                      draggable={false}
                     />
                     <div className="feed-bento-scrim" />
 
@@ -1922,30 +1889,14 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       type="button"
                       whileTap={{ scale: 0.9 }}
                       className="feed-fullscreen-close"
-                      onClick={() => setExpandedPostId(null)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setExpandedPostId(null);
+                      }}
                       aria-label="Закрыть публикацию"
                     >
                       <CloseIcon size={18} style={{ color: '#ffffff' }} />
                     </motion.button>
-
-                    <div className="feed-fullscreen-media-bottom">
-                      <div className="feed-dots wide">
-                        {expandedPost.slides.map((_, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            className={`feed-dot ${
-                              idx === (slideIndexes[expandedPost.id] ?? 0) ? 'active' : ''
-                            }`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              advanceSlide(expandedPost, idx);
-                            }}
-                            aria-label={`Слайд ${idx + 1}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
                   </div>
                 )}
 

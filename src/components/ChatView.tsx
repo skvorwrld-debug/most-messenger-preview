@@ -294,18 +294,18 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
   const hasRichAgentCard = Boolean(msg.telemostCard || msg.summaryCard || msg.contextCard);
   const photos = msg.photos ?? [];
   const hasMultiPhotos = photos.length > 1;
-  const previewPhotos = photos.slice(0, 3);
   const hasGallery = photos.length > 0;
   const carouselItems = useMemo(
     () =>
-      photos.slice(0, 5).map((src, index) => ({
-        name: `${msg.id}-${index}`,
-        src,
-      })),
-    [msg.id, photos],
+      hasMultiPhotos
+        ? photos.slice(0, 5).map((src, index) => ({
+            name: `${msg.id}-${index}`,
+            src,
+          }))
+        : [],
+    [hasMultiPhotos, msg.id, photos],
   );
-  const hiddenCarouselPhotos = Math.max(0, photos.length - carouselItems.length);
-  const hiddenPhotos = Math.max(photos.length - previewPhotos.length, msg.extraPhotosCount ?? 0);
+  const hiddenCarouselPhotos = hasMultiPhotos ? Math.max(0, photos.length - carouselItems.length) : 0;
   const hasTags = Boolean(msg.repliesCount || msg.important);
   const showBubble = !hasGallery || Boolean(
     msg.text || msg.replyTo || hasRichAgentCard || msg.meetingOffer || msg.notePreview || hasTags,
@@ -346,7 +346,7 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
         </div>
       )}
 
-      {hasGallery && hasMultiPhotos ? (
+      {hasMultiPhotos ? (
         <div
           className="msg-photo-carousel"
           onContextMenu={handlers.onContextMenu}
@@ -372,20 +372,17 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
             {msg.isMine && <ReadDoubleCheckIcon size={14} />}
           </span>
         </div>
-      ) : hasGallery ? (
+      ) : photos.length === 1 ? (
         <motion.button
           type="button"
           className="msg-photo-fan"
-          data-preview-count={previewPhotos.length}
-          aria-label={`Открыть галерею, ${photos.length} фото`}
+          data-preview-count={1}
+          aria-label="Открыть фотографию"
           whileTap={{ scale: 0.975 }}
           onClick={() => onOpenPhotos(photos, 0)}
           {...handlers}
         >
-          {previewPhotos.map((src, index) => (
-            <img key={`${src}-${index}`} className="msg-photo-card" src={src} alt="" draggable={false} />
-          ))}
-          {hiddenPhotos > 0 && <span className="msg-photo-more">+{hiddenPhotos} photo</span>}
+          <img className="msg-photo-card" src={photos[0]} alt="" draggable={false} />
           <span className="msg-photo-time">
             {msg.time}
             {msg.isMine && <ReadDoubleCheckIcon size={14} />}
