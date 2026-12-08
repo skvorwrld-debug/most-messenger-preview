@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AnimatePresence,
+  LayoutGroup,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -73,9 +73,8 @@ const DRAG_THRESHOLD = 6;
 const PEOPLE_SCROLL_THRESHOLD = 24;
 const PEOPLE_REVEAL_THRESHOLD = 16;
 const WHEEL_PULL_IDLE = 140;
-const PULSE_INTERVAL = 3500;
-const PULSE_SWIPE_THRESHOLD = 24;
 const PEOPLE_COLLAPSE_SPRING = { stiffness: 420, damping: 32 };
+const AVATAR_NAV_MORPH_SPRING = { type: 'spring' as const, stiffness: 430, damping: 33 };
 const COLLAGE_SHEET_SPRING = { stiffness: 300, damping: 31 };
 const FOLDER_UNDERLINE_SPRING = { stiffness: 520, damping: 36, mass: 0.6 };
 const FOLDER_UNDERLINE_WIDTH = 32;
@@ -252,150 +251,6 @@ const ChatRowButton: React.FC<ChatRowButtonProps> = ({
   );
 };
 
-interface TelemostPulseProps {
-  contacts: QuickContact[];
-  reduceMotion: boolean;
-  onExpand: () => void;
-}
-
-const formatUnreadPulse = (count: number) => {
-  const mod100 = count % 100;
-  const mod10 = count % 10;
-  return mod10 === 1 && mod100 !== 11 ? `${count} новое` : `${count} новых`;
-};
-
-const getPulseShortName = (contact: QuickContact) => {
-  if (contact.isAgent) return 'Мост';
-  const parts = contact.name.split(/[\s·]+/).filter(Boolean);
-  if (contact.isOpenRoom && parts.length > 1 && parts[0].length > 10) {
-    return parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
-  }
-  return parts[0] ?? contact.name;
-};
-
-const getPulseSlide = (contact: QuickContact): {
-  label: string;
-  isCall: boolean;
-  ariaStatus: string;
-} => {
-  if (contact.isAgent) {
-    return {
-      label: 'Мост · Сводка дня',
-      isCall: false,
-      ariaStatus: 'Сводка дня',
-    };
-  }
-  const shortName = getPulseShortName(contact);
-  if (isInCall(contact.presence)) {
-    return {
-      label: `${shortName} · В звонке`,
-      isCall: true,
-      ariaStatus: contact.statusText || 'В звонке',
-    };
-  }
-  const unreadMatch = /^\+(\d+)$/.exec(contact.badge ?? '');
-  if (unreadMatch) {
-    const unreadText = formatUnreadPulse(Number(unreadMatch[1]));
-    return {
-      label: `${shortName} · ${unreadText}`,
-      isCall: false,
-      ariaStatus: `${unreadText} сообщений`,
-    };
-  }
-  return {
-    label: `${shortName} · В сети`,
-    isCall: false,
-    ariaStatus: 'В сети',
-  };
-};
-
-const TelemostPulse: React.FC<TelemostPulseProps> = ({ contacts, reduceMotion, onExpand }) => {
-  const [index, setIndex] = useState(0);
-  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
-  const didDrag = useRef(false);
-  const primaryContacts = [
-    ...contacts.filter((contact) => !contact.isAgent && isInCall(contact.presence)),
-    ...contacts.filter((contact) => !contact.isAgent && !isInCall(contact.presence) && /^\+\d+$/.test(contact.badge ?? '')),
-    ...contacts.filter((contact) => contact.isAgent),
-  ];
-  const activeContacts = primaryContacts.length > 0
-    ? primaryContacts
-    : contacts.filter((contact) => contact.presence === 'online');
-  const count = activeContacts.length;
-  const contact = count > 0 ? activeContacts[index % count] : undefined;
-  const remaining = contacts.length - 1;
-
-  useEffect(() => {
-    if (count < 2) return;
-    const timer = window.setTimeout(() => setIndex((previous) => (previous + 1) % count), PULSE_INTERVAL);
-    return () => window.clearTimeout(timer);
-  }, [count, index]);
-
-  if (!contact) return null;
-
-  const slide = getPulseSlide(contact);
-  const duration = reduceMotion ? 0 : 0.2;
-
-  return (
-    <button
-      type="button"
-      className="chatlist-telemost-pulse"
-      aria-label={`Показать контакты. ${contact.name}: ${slide.ariaStatus}. Ещё ${remaining} в ряду.`}
-      onClick={(event) => {
-        if (event.detail === 0 || !didDrag.current) onExpand();
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-        event.preventDefault();
-        const step = event.key === 'ArrowLeft' ? -1 : 1;
-        setIndex((previous) => (previous + step + count) % count);
-      }}
-      onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return;
-        didDrag.current = false;
-        pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerUp={(event) => {
-        const start = pointer.current;
-        if (!start || start.id !== event.pointerId) return;
-        pointer.current = null;
-        const dx = Math.abs(event.clientX - start.x);
-        const dy = Math.abs(event.clientY - start.y);
-        didDrag.current = Math.max(dx, dy) >= PULSE_SWIPE_THRESHOLD;
-        if (dx >= PULSE_SWIPE_THRESHOLD && dx > dy) {
-          setIndex((previous) => (previous + 1) % count);
-        }
-      }}
-      onLostPointerCapture={(event) => {
-        if (pointer.current?.id === event.pointerId) pointer.current = null;
-      }}
-    >
-      <span className="chatlist-telemost-pulse-window" aria-hidden="true">
-        <AnimatePresence initial={false}>
-          <motion.span
-            key={contact.id}
-            className="chatlist-telemost-pulse-slot"
-            initial={{ y: '100%', opacity: 0 }}
-            animate={{ y: '0%', opacity: 1 }}
-            exit={{ y: '-100%', opacity: 0 }}
-            transition={{ duration, ease: [0.2, 0.65, 0.35, 1] }}
-          >
-            <Avatar spec={{ ...contact.avatar, shape: 'circle' }} size={22} />
-            {slide.isCall ? (
-              <span className="chatlist-telemost-pulse-bars"><span /><span /><span /></span>
-            ) : (
-              <span className="chatlist-telemost-pulse-dot" />
-            )}
-            <span className="chatlist-telemost-pulse-label">{slide.label}</span>
-          </motion.span>
-        </AnimatePresence>
-      </span>
-      {remaining > 0 && <span className="chatlist-telemost-pulse-count" aria-hidden="true">+{remaining}</span>}
-    </button>
-  );
-};
-
 export const ChatListPane: React.FC<ChatListPaneProps> = ({
   mode,
   modeModalOpen = false,
@@ -448,7 +303,6 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
   const compact = scrolled && progress === 0;
   const compactSpring = useSpring(0, PEOPLE_COLLAPSE_SPRING);
   const collageSheetSpring = useSpring(0, COLLAGE_SHEET_SPRING);
-  const peopleOpacity = useTransform(compactSpring, [0, 1], [1, 0]);
   const collapseOffset = useTransform(compactSpring, (amount) => `${-clamp(amount) * AVATAR_ROW_HEIGHT}px`);
   const sheetOffset = useTransform([compactSpring, collageSheetSpring], ([collapsed, pulled]: number[]) =>
     `${clamp(pulled) * SHEET_TRAVEL - clamp(collapsed) * AVATAR_ROW_HEIGHT}px`,
@@ -753,8 +607,23 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
   }));
   const leftHero = avatarSlots[LEFT_HERO];
   const rightHero = avatarSlots[avatarSlots.length - 1];
+  const avatarMorphTransition = reduceMotion ? { duration: 0 } : AVATAR_NAV_MORPH_SPRING;
+  const useSharedLayout = progress === 0 && !dragging;
+
+  const handleActivateContact = (contact: QuickContact) => {
+    if (contact.isAgent) onOpenAgent();
+    else if (contact.isOpenRoom)
+      onStartCallWith({ chatId: contact.chatId, name: contact.name, avatar: contact.avatar });
+    else onSelectChat(contact.chatId);
+  };
+
+  const contactHasUnread = (contact: QuickContact) => {
+    if (contact.badge && /^\+\d+$/.test(contact.badge)) return true;
+    const linked = modeChats.find((chat) => chat.id === contact.chatId);
+    return Boolean(linked?.unreadCount && linked.unreadCount > 0);
+  };
+
   const zoneMotion = {
-    opacity: peopleOpacity,
     '--scrap-avatars': reduceMotion ? reveal : avatarSpring,
     '--scrap-folder': reduceMotion ? reveal : folderSpring,
     '--scrap-stickers': reduceMotion ? reveal : stickerSpring,
@@ -772,123 +641,147 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
   });
 
   return (
-    <div className={`screen-column-root chats-screen ${expanded ? 'people-expanded' : ''}`}>
-      <div className="chatlist-top">
-        <div className="chatlist-header">
-          <ModeHeaderTrigger label={mode.label} open={modeModalOpen} showDot={false} onClick={onOpenModeModal} />
+    <LayoutGroup id={`chatlist-avatars-${mode.id}`}>
+      <div className={`screen-column-root chats-screen ${expanded ? 'people-expanded' : ''}`}>
+        <div className="chatlist-top">
+          <div className="chatlist-header">
+            <ModeHeaderTrigger label={mode.label} open={modeModalOpen} showDot={false} onClick={onOpenModeModal} />
 
-          <div className="chatlist-header-pulse" inert={!compact}>
-            <AnimatePresence initial={false}>
+            <div className="navbar-avatars-slot" aria-label={compact ? `Быстрые контакты · ${mode.label}` : undefined}>
               {compact && (
-                <motion.div
-                  key={mode.id}
-                  initial={{ y: 5, scale: 0.9, opacity: 0 }}
-                  animate={{ y: 0, scale: 1, opacity: 1 }}
-                  exit={{ y: -3, scale: 0.9, opacity: 0 }}
-                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', ...PEOPLE_COLLAPSE_SPRING }}
-                >
-                  <TelemostPulse
-                    contacts={contacts}
-                    reduceMotion={reduceMotion}
-                    onExpand={() => listRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' })}
-                  />
-                </motion.div>
+                <div className="navbar-avatars-row">
+                  {contacts.map((contact) => {
+                    const hasUnread = contactHasUnread(contact);
+                    return (
+                      <motion.button
+                        key={contact.id}
+                        type="button"
+                        whileTap={{ scale: 0.9 }}
+                        className="navbar-avatar-btn"
+                        onClick={() => handleActivateContact(contact)}
+                        aria-label={`${contact.name} · ${contact.statusText}`}
+                        title={`${contact.name} · ${contact.statusText}`}
+                      >
+                        <motion.span
+                          layoutId={`chat-avatar-${mode.id}-${contact.id}`}
+                          transition={avatarMorphTransition}
+                          style={{ borderRadius: 9999 }}
+                          className="navbar-avatar-ring"
+                        >
+                          <Avatar spec={{ ...contact.avatar, shape: 'circle' }} size={30} />
+                        </motion.span>
+                        {hasUnread && (
+                          <motion.span
+                            className="navbar-avatar-unread-dot"
+                            initial={reduceMotion ? false : { scale: 0, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={
+                              reduceMotion
+                                ? { duration: 0 }
+                                : { delay: 0.08, type: 'spring', stiffness: 520, damping: 28 }
+                            }
+                            aria-hidden="true"
+                          />
+                        )}
+                      </motion.button>
+                    );
+                  })}
+                </div>
               )}
-            </AnimatePresence>
-          </div>
+            </div>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.92 }}
-            className="icon-circle-btn green"
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              setPlusMenuAnchor({ x: rect.left + rect.width / 2, y: rect.bottom + 6 });
-            }}
-            title="Создать или позвонить"
-            aria-label="Новое действие"
-          >
-            <PlusIcon size={20} />
-          </motion.button>
-        </div>
-      </div>
-
-      <motion.div className={`people-stage ${dragging ? 'is-dragging' : ''}`} ref={stageRef} style={stageStyle}>
-        <motion.section
-          className="people-zone"
-          style={zoneMotion as React.ComponentProps<typeof motion.section>['style']}
-          aria-label={`Люди · ${mode.label}`}
-          inert={compact}
-          {...dragHandlers}
-        >
-          {photoChat && folderPhotos && (
-            <ScrapbookButton
-              key={photoChat.id}
-              className="scrapbook-button scrapbook-reveal people-photo-folder"
-              {...revealPiece(SCRAPBOOK_REVEALS.folder, scrapbookPosition(stageX(0.505), folderY + 28, stageX(0.505), folderY))}
-              reduceMotion={reduceMotion}
-              aria-label={`Открыть чат «${photoChat.name}» с фотографиями`}
-              onActivate={() => onSelectChat(photoChat.id)}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              className="icon-circle-btn green"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setPlusMenuAnchor({ x: rect.left + rect.width / 2, y: rect.bottom + 6 });
+              }}
+              title="Создать или позвонить"
+              aria-label="Новое действие"
             >
-              <span className="people-folder-back" />
-              {folderPhotos.map((src, index) => (
-                <img
-                  key={`${src}-${index}`}
-                  src={src}
-                  alt=""
-                  draggable={false}
-                  style={{ '--fan-index': index - 1.5 } as React.CSSProperties}
-                />
-              ))}
-              <span className="people-photo-folder-front">
-                <span className="people-folder-icon"><ImageIcon size={20} /></span>
-              </span>
-            </ScrapbookButton>
-          )}
+              <PlusIcon size={20} />
+            </motion.button>
+          </div>
+        </div>
 
-          {contacts.map((contact, index) => {
-            const slot = avatarSlots[index];
-            const inCall = isInCall(contact.presence);
-
-            return (
+        <motion.div className={`people-stage ${dragging ? 'is-dragging' : ''}`} ref={stageRef} style={stageStyle}>
+          <motion.section
+            className="people-zone"
+            style={zoneMotion as React.ComponentProps<typeof motion.section>['style']}
+            aria-label={`Люди · ${mode.label}`}
+            inert={compact}
+            {...dragHandlers}
+          >
+            {photoChat && folderPhotos && (
               <ScrapbookButton
-                key={contact.id}
-                className="scrapbook-button people-chip-fixed"
-                data-anchor={contact.isAgent ? 'agent' : slot === leftHero ? 'left-hero' : undefined}
-                style={{
-                  ...scrapbookPosition(slot.x, rowY, slot.endX, slot.endY),
-                  '--scrap-diameter': `${AVATAR_SIZE}px`,
-                  '--scrap-grow': `${slot.endDiameter - AVATAR_SIZE}px`,
-                  '--scrap-float-delay': `${-index * 0.77}s`,
-                } as React.CSSProperties}
+                key={photoChat.id}
+                className="scrapbook-button scrapbook-reveal people-photo-folder"
+                {...revealPiece(SCRAPBOOK_REVEALS.folder, scrapbookPosition(stageX(0.505), folderY + 28, stageX(0.505), folderY))}
                 reduceMotion={reduceMotion}
-                onActivate={() => {
-                  if (contact.isAgent) onOpenAgent();
-                  else if (contact.isOpenRoom)
-                    onStartCallWith({ chatId: contact.chatId, name: contact.name, avatar: contact.avatar });
-                  else onSelectChat(contact.chatId);
-                }}
-                aria-label={`${contact.name} · ${contact.statusText}`}
-                title={`${contact.name} · ${contact.statusText}`}
+                aria-label={`Открыть чат «${photoChat.name}» с фотографиями`}
+                onActivate={() => onSelectChat(photoChat.id)}
               >
-                <span className="people-avatar-float">
-                  <span className="people-avatar-ring">
-                    <Avatar spec={{ ...contact.avatar, shape: 'circle' }} size={slot.endDiameter} />
-                  </span>
-                  {contact.badge && (
-                    <span className={contact.isOpenRoom ? 'people-badge people-call-reveal scrapbook-reveal' : 'people-badge'}>
-                      {contact.badge}
-                    </span>
-                  )}
-                  {inCall && (
-                    <span className="people-video-dot people-call-reveal scrapbook-reveal" aria-hidden="true">
-                      {contact.isOpenRoom ? <MenuVideoIcon size={13} /> : <span className="people-play-icon" />}
-                    </span>
-                  )}
+                <span className="people-folder-back" />
+                {folderPhotos.map((src, index) => (
+                  <img
+                    key={`${src}-${index}`}
+                    src={src}
+                    alt=""
+                    draggable={false}
+                    style={{ '--fan-index': index - 1.5 } as React.CSSProperties}
+                  />
+                ))}
+                <span className="people-photo-folder-front">
+                  <span className="people-folder-icon"><ImageIcon size={20} /></span>
                 </span>
               </ScrapbookButton>
-            );
-          })}
+            )}
+
+            {!compact && contacts.map((contact, index) => {
+              const slot = avatarSlots[index];
+              const inCall = isInCall(contact.presence);
+
+              return (
+                <ScrapbookButton
+                  key={contact.id}
+                  className="scrapbook-button people-chip-fixed"
+                  data-anchor={contact.isAgent ? 'agent' : slot === leftHero ? 'left-hero' : undefined}
+                  style={{
+                    ...scrapbookPosition(slot.x, rowY, slot.endX, slot.endY),
+                    '--scrap-diameter': `${AVATAR_SIZE}px`,
+                    '--scrap-grow': `${slot.endDiameter - AVATAR_SIZE}px`,
+                    '--scrap-float-delay': `${-index * 0.77}s`,
+                  } as React.CSSProperties}
+                  reduceMotion={reduceMotion}
+                  onActivate={() => handleActivateContact(contact)}
+                  aria-label={`${contact.name} · ${contact.statusText}`}
+                  title={`${contact.name} · ${contact.statusText}`}
+                >
+                  <span className="people-avatar-float">
+                    <motion.span
+                      layoutId={useSharedLayout ? `chat-avatar-${mode.id}-${contact.id}` : undefined}
+                      transition={avatarMorphTransition}
+                      style={{ borderRadius: 9999 }}
+                      className="people-avatar-ring"
+                    >
+                      <Avatar spec={{ ...contact.avatar, shape: 'circle' }} size={slot.endDiameter} />
+                    </motion.span>
+                    {contact.badge && (
+                      <span className={contact.isOpenRoom ? 'people-badge people-call-reveal scrapbook-reveal' : 'people-badge'}>
+                        {contact.badge}
+                      </span>
+                    )}
+                    {inCall && (
+                      <span className="people-video-dot people-call-reveal scrapbook-reveal" aria-hidden="true">
+                        {contact.isOpenRoom ? <MenuVideoIcon size={13} /> : <span className="people-play-icon" />}
+                      </span>
+                    )}
+                  </span>
+                </ScrapbookButton>
+              );
+            })}
 
           <ScrapbookButton
             className="scrapbook-button scrapbook-reveal people-art-sticker people-mascot-sticker"
@@ -1133,6 +1026,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
         ]}
         onClose={() => setPlusMenuAnchor(null)}
       />
-    </div>
+      </div>
+    </LayoutGroup>
   );
 };
