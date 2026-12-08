@@ -758,9 +758,6 @@ export const FeedView: React.FC<FeedViewProps> = ({
               <span className="feed-banner-sticker notes" aria-hidden="true">
                 <NotesBookmarkSticker />
               </span>
-              <span className="feed-banner-icon" aria-hidden="true">
-                <NoteIcon size={18} />
-              </span>
               <span className="feed-banner-text">
                 <span className="feed-banner-title">Сохранённые заметки</span>
                 <span className="feed-banner-sub">Статьи и идеи</span>
@@ -775,13 +772,6 @@ export const FeedView: React.FC<FeedViewProps> = ({
             >
               <span className="feed-banner-sticker digest" aria-hidden="true">
                 <DigestSparkSticker />
-              </span>
-              <span className="feed-banner-icon emerald" aria-hidden="true">
-                <img
-                  src={ASSETS.icons.agentLogo}
-                  alt=""
-                  className="feed-banner-agent-logo"
-                />
               </span>
               <span className="feed-banner-text">
                 <span className="feed-banner-title">Дайджест Моста</span>
