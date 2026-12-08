@@ -9,6 +9,7 @@ import {
   NoteIcon,
   PlusIcon,
 } from './Icons';
+import { ImageCompare } from './ImageCompare';
 import {
   ContextMenuPopover,
   ContextPoint,
@@ -44,6 +45,166 @@ interface FeedPost {
   body: string;
   slides: string[];
 }
+
+interface CompareFeedPost {
+  id: string;
+  mode: AppModeId;
+  topic: string;
+  channelName: string;
+  channelMeta: string;
+  channelAvatar: string;
+  title: string;
+  hint: string;
+  before: string;
+  after: string;
+  labels: [string, string];
+}
+
+const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
+  personal: {
+    id: 'fp-compare-personal',
+    mode: 'personal',
+    topic: 'Дом',
+    channelName: 'Дом и форма',
+    channelMeta: 'Только что',
+    channelAvatar: ASSETS.alexandra,
+    title: 'Свет и фактура: как интерьер меняется за один день',
+    hint: 'Потяните ползунок влево или вправо, чтобы сравнить',
+    before: ASSETS.feedCoffee,
+    after: ASSETS.matInterior,
+    labels: ['До', 'После'],
+  },
+  work: {
+    id: 'fp-compare-work',
+    mode: 'work',
+    topic: 'Дизайн',
+    channelName: 'Дизайн-система Мост',
+    channelMeta: 'Только что',
+    channelAvatar: ASSETS.callDaria,
+    title: 'Среда и фокус: обновление пространства команды',
+    hint: 'Потяните ползунок, чтобы сравнить варианты оформления',
+    before: ASSETS.feedFashion,
+    after: ASSETS.matInterior,
+    labels: ['До', 'После'],
+  },
+  hobby: {
+    id: 'fp-compare-hobby',
+    mode: 'hobby',
+    topic: 'Интерьер',
+    channelName: 'Керамика и свет',
+    channelMeta: 'Только что',
+    channelAvatar: ASSETS.evgenia,
+    title: 'Утренний дневной свет и тёплый вечерний сценарий 2700K',
+    hint: 'Потяните ползунок, чтобы сравнить атмосферу',
+    before: ASSETS.feedCoffee,
+    after: ASSETS.matInterior,
+    labels: ['До', 'После'],
+  },
+};
+
+const NotesBookmarkSticker: React.FC = () => (
+  <svg viewBox="0 0 54 54" fill="none" aria-hidden="true">
+    {/* Thick 2.5px die-cut white sticker silhouette */}
+    <path
+      d="M11 11.5C11 8.46 13.46 6 16.5 6H34.5C37.54 6 40 8.46 40 11.5V35.2L31.2 44H16.5C13.46 44 11 41.54 11 38.5V11.5Z"
+      fill="#FFF4B8"
+      stroke="#FFFFFF"
+      strokeWidth="5"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M11 11.5C11 8.46 13.46 6 16.5 6H34.5C37.54 6 40 8.46 40 11.5V35.2L31.2 44H16.5C13.46 44 11 41.54 11 38.5V11.5Z"
+      fill="#FFF2A8"
+      stroke="#E5B946"
+      strokeWidth="1.3"
+      strokeLinejoin="round"
+    />
+    {/* Coral bookmark ribbon peeking at top */}
+    <path
+      d="M27.5 6H34.5V17.5L31 15L27.5 17.5V6Z"
+      fill="#FF7AA8"
+      stroke="#FFFFFF"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M27.5 6H34.5V17.5L31 15L27.5 17.5V6Z"
+      fill="#FF7AA8"
+    />
+    {/* Curled note corner */}
+    <path
+      d="M31.2 44V37.6C31.2 36.27 32.27 35.2 33.6 35.2H40L31.2 44Z"
+      fill="#F7D560"
+      stroke="#E5B946"
+      strokeWidth="1.2"
+      strokeLinejoin="round"
+    />
+    {/* Note doodle lines */}
+    <path
+      d="M16.5 23.5H29M16.5 28.5H26.5M16.5 33.5H23"
+      stroke="#7C5C20"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    {/* Glossy yellow 4-point sparkle die-cut badge */}
+    <path
+      d="M42.5 16.5C43.2 20.1 45.4 22.3 49 23C45.4 23.7 43.2 25.9 42.5 29.5C41.8 25.9 39.6 23.7 36 23C39.6 22.3 41.8 20.1 42.5 16.5Z"
+      fill="#FFE600"
+      stroke="#FFFFFF"
+      strokeWidth="4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M42.5 16.5C43.2 20.1 45.4 22.3 49 23C45.4 23.7 43.2 25.9 42.5 29.5C41.8 25.9 39.6 23.7 36 23C39.6 22.3 41.8 20.1 42.5 16.5Z"
+      fill="#FFE600"
+    />
+  </svg>
+);
+
+const DigestSparkSticker: React.FC = () => (
+  <svg viewBox="0 0 58 52" fill="none" aria-hidden="true">
+    {/* Emerald AI pill cloud with thick die-cut white border */}
+    <rect
+      x="7"
+      y="12"
+      width="36"
+      height="28"
+      rx="14"
+      fill="#19B266"
+      stroke="#FFFFFF"
+      strokeWidth="5"
+    />
+    <rect
+      x="7"
+      y="12"
+      width="36"
+      height="28"
+      rx="14"
+      fill="#19B266"
+      stroke="#139454"
+      strokeWidth="1.2"
+    />
+    {/* Cute peeking cartoon eyes */}
+    <ellipse cx="19.5" cy="25.5" rx="5.2" ry="6.8" fill="#FFFDF7" />
+    <ellipse cx="30.5" cy="25.5" rx="5.2" ry="6.8" fill="#FFFDF7" />
+    <circle cx="20.7" cy="26.2" r="2.6" fill="#231F20" />
+    <circle cx="31.7" cy="26.2" r="2.6" fill="#231F20" />
+    <circle cx="19.8" cy="24.8" r="0.95" fill="#FFFFFF" />
+    <circle cx="30.8" cy="24.8" r="0.95" fill="#FFFFFF" />
+    {/* Yellow lightning / AI spark sticker overlapping top-right */}
+    <path
+      d="M45 4.5L38.2 16.2H44L41.8 25.5L51.2 13.5H45.2L47.6 4.5H45Z"
+      fill="#FFE600"
+      stroke="#FFFFFF"
+      strokeWidth="4.5"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M45 4.5L38.2 16.2H44L41.8 25.5L51.2 13.5H45.2L47.6 4.5H45Z"
+      fill="#FFE600"
+    />
+  </svg>
+);
 
 const FEED_TOPICS_BY_MODE: Record<AppModeId, string[]> = {
   personal: ['Все', 'Стиль', 'Город', 'Дом'],
@@ -391,6 +552,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
   }, [mode.id]);
 
   const topics = FEED_TOPICS_BY_MODE[mode.id];
+  const featuredCompare = FEATURED_COMPARE_BY_MODE[mode.id];
+  const showFeaturedCompare =
+    activeTopic === 'Все' || activeTopic === featuredCompare.topic;
 
   const expandedPost = useMemo(
     () => FEED_POSTS.find((p) => p.id === expandedPostId) ?? null,
@@ -434,7 +598,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
     e?.stopPropagation();
     setSubscribedIds((prev) => {
       const next = !prev[id];
-      const ch = FEED_POSTS.find((p) => p.id === id)?.channelName ?? 'канал';
+      const ch =
+        FEED_POSTS.find((p) => p.id === id)?.channelName ??
+        (featuredCompare.id === id ? featuredCompare.channelName : 'канал');
       onNotify(next ? `Вы подписались на «${ch}»` : `Подписка на «${ch}» отключена`);
       return { ...prev, [id]: next };
     });
@@ -532,6 +698,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
               className="feed-action-banner"
               onClick={(e) => onOpenAgentSection('notes', e)}
             >
+              <span className="feed-banner-sticker notes" aria-hidden="true">
+                <NotesBookmarkSticker />
+              </span>
               <span className="feed-banner-icon" aria-hidden="true">
                 <NoteIcon size={18} />
               </span>
@@ -547,6 +716,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
               className="feed-action-banner"
               onClick={(e) => onOpenAgentSection('chat', e)}
             >
+              <span className="feed-banner-sticker digest" aria-hidden="true">
+                <DigestSparkSticker />
+              </span>
               <span className="feed-banner-icon emerald" aria-hidden="true">
                 <img
                   src={ASSETS.icons.agentLogo}
@@ -562,6 +734,69 @@ export const FeedView: React.FC<FeedViewProps> = ({
           </div>
 
           <div className="feed-bento-rows">
+            {showFeaturedCompare && (
+              <article className="feed-bento-item">
+                <div className="feed-bento-author">
+                  <div className="feed-bento-author-left">
+                    <img
+                      src={featuredCompare.channelAvatar}
+                      alt={featuredCompare.channelName}
+                      className="feed-bento-avatar"
+                    />
+                    <div className="feed-bento-author-text">
+                      <span className="feed-bento-channel">
+                        {featuredCompare.channelName}
+                      </span>
+                      <span className="feed-bento-meta">
+                        {featuredCompare.channelMeta}
+                      </span>
+                    </div>
+                  </div>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.9 }}
+                    className={`feed-sub-btn ${
+                      subscribedIds[featuredCompare.id] ? 'subscribed' : ''
+                    }`}
+                    onClick={(e) => toggleSubscribe(featuredCompare.id, e)}
+                    aria-label={
+                      subscribedIds[featuredCompare.id]
+                        ? `Отписаться от ${featuredCompare.channelName}`
+                        : `Подписаться на ${featuredCompare.channelName}`
+                    }
+                    title={
+                      subscribedIds[featuredCompare.id]
+                        ? 'Вы подписаны'
+                        : 'Подписаться'
+                    }
+                  >
+                    {subscribedIds[featuredCompare.id] ? (
+                      <CheckIcon size={16} />
+                    ) : (
+                      <PlusIcon size={16} />
+                    )}
+                  </motion.button>
+                </div>
+
+                <div className="feed-compare-card">
+                  <ImageCompare
+                    key={featuredCompare.id}
+                    before={featuredCompare.before}
+                    after={featuredCompare.after}
+                    beforeAlt={`${featuredCompare.title} — ${featuredCompare.labels[0]}`}
+                    afterAlt={`${featuredCompare.title} — ${featuredCompare.labels[1]}`}
+                    labels={featuredCompare.labels}
+                    corner={19}
+                    aspectRatio={16 / 10.5}
+                  />
+                  <div className="feed-compare-caption">
+                    <h3 className="feed-compare-title">{featuredCompare.title}</h3>
+                    <span className="feed-compare-hint">{featuredCompare.hint}</span>
+                  </div>
+                </div>
+              </article>
+            )}
+
             {bentoRows.map((row, idx) => {
               if (row.type === 'pair') {
                 return (
