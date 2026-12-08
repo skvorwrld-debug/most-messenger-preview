@@ -8,7 +8,7 @@ import {
   PlanTask,
   QuickContact,
 } from '../types';
-import { ASSETS } from './assets';
+import { ASSETS, assetUrl } from './assets';
 
 export const MODES: AppModeConfig[] = [
   {
@@ -271,8 +271,8 @@ export const QUICK_CONTACTS: QuickContact[] = [
   },
 ];
 
-const weddingPhotos = Array.from({ length: 13 }, (_, index) => `/assets/chat-photos/wedding-${index + 1}.jpg`);
-const birthdayPhotos = Array.from({ length: 5 }, (_, index) => `/assets/chat-photos/birthday-${index + 1}.jpg`);
+const weddingPhotos = Array.from({ length: 13 }, (_, index) => assetUrl(`assets/chat-photos/wedding-${index + 1}.jpg`));
+const birthdayPhotos = Array.from({ length: 5 }, (_, index) => assetUrl(`assets/chat-photos/birthday-${index + 1}.jpg`));
 
 export const INITIAL_CHATS: ChatItem[] = [
   {
@@ -601,7 +601,7 @@ export const INITIAL_CHATS: ChatItem[] = [
         time: '10:40',
         photos: [
           ASSETS.feedMountains,
-          '/assets/134d1831-e786-4df8-b3d4-b9e5f6f513f0.png',
+          assetUrl('assets/134d1831-e786-4df8-b3d4-b9e5f6f513f0.png'),
           ASSETS.matMemes,
           ASSETS.feedCoffee,
         ],
@@ -917,8 +917,8 @@ export const INITIAL_CHATS: ChatItem[] = [
         photos: [
           ASSETS.matInterior,
           ASSETS.feedCoffee,
-          '/assets/chat-photos/wedding-5.jpg',
-          '/assets/chat-photos/wedding-13.jpg',
+          assetUrl('assets/chat-photos/wedding-5.jpg'),
+          assetUrl('assets/chat-photos/wedding-13.jpg'),
         ],
       },
     ],

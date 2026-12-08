@@ -1599,14 +1599,14 @@ button {
   display: block;
 }
 
-.avatar-box > img[src^='/assets/contact-avatars/'] {
+.avatar-box > img[src*='assets/contact-avatars/'] {
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
   object-position: 50% 15% !important;
 }
 
-.feed-bento-avatar[src^='/assets/contact-avatars/'] {
+.feed-bento-avatar[src*='assets/contact-avatars/'] {
   object-position: 50% 15%;
 }
 
