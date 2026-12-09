@@ -3,6 +3,7 @@ import {
   LayoutGroup,
   motion,
   useAnimate,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -16,6 +17,7 @@ import { PhotoViewer } from './ChatView';
 import {
   AgentIcon,
   BellIcon,
+  BellOffIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CoffeeIcon,
@@ -30,6 +32,7 @@ import {
   PlaneIcon,
   ShareIcon,
   SlidersIcon,
+  StarIcon,
   SunIcon,
   TactileActionButton,
   ThemeIcon,
@@ -58,7 +61,7 @@ interface ProfileViewProps {
   onNotify: (msg: string) => void;
 }
 
-type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | null;
+type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | 'mood' | null;
 
 const PROFILE_STICKER_SPRITE = assetUrl('assets/profile/stickers.png');
 
@@ -202,6 +205,22 @@ const PROFILE_INTERESTS = [
   { color: 'pink', symbol: '♪', label: 'Музыка' },
 ] as const;
 
+const PROFILE_SKY_MOODS = ['sunny', 'storm', 'sunset', 'night'] as const;
+const PROFILE_STATUS_OPTIONS = [
+  ...MOOD_OPTIONS.map((option) => ({
+    ...option,
+    weather: option.text === 'В отпуске' ? 'sunset' : 'sunny',
+  })),
+  { emoji: '☀️', text: 'На связи', weather: 'sunny' },
+  { emoji: '☀️', text: 'Свободна', weather: 'sunny' },
+  { emoji: '💻', text: 'Вся в задачах', weather: 'storm' },
+  { emoji: '💻', text: 'В работе', weather: 'storm' },
+  { emoji: '💻', text: 'Занята', weather: 'storm' },
+  { emoji: '🌴', text: 'Отдыхаю', weather: 'sunset' },
+  { emoji: '🔕', text: 'Не беспокоить', weather: 'night' },
+  { emoji: '🌙', text: 'Сплю', weather: 'night' },
+] as const;
+
 const MOOD_ICONS: Record<string, typeof SunIcon> = {
   '🌴': SunIcon,
   '💻': LaptopIcon,
@@ -209,6 +228,8 @@ const MOOD_ICONS: Record<string, typeof SunIcon> = {
   '☕️': CoffeeIcon,
   '✈️': PlaneIcon,
   '🎧': HeadphonesIcon,
+  '🔕': BellOffIcon,
+  '🌙': StarIcon,
 };
 
 const MoodIcon: React.FC<{ emoji: string }> = ({ emoji }) => {
@@ -240,10 +261,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [menuAnchor, setMenuAnchor] = useState<ContextPoint | null>(null);
   const [settingsSheet, setSettingsSheet] = useState<SettingsSheetKind>(null);
   const [memoryIndex, setMemoryIndex] = useState<number | null>(null);
+  const [hasTopbarBackdrop, setHasTopbarBackdrop] = useState(false);
   const memoriesTitleId = useId();
   const moodOptionsId = useId();
   const stickerClipPrefix = useId();
   const moodButtonRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const topbarRef = useRef<HTMLDivElement>(null);
   const modeControlRef = useRef<HTMLDivElement>(null);
   const [profileRef, animateTap] = useAnimate<HTMLDivElement>();
@@ -263,6 +286,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const rightMemoryTilt = useTransform(smoothScrollY, [0, 280], [0, -3.5]);
   const leftMemoryY = useTransform(smoothScrollY, [0, 280], [0, -10]);
   const rightMemoryY = useTransform(smoothScrollY, [0, 280], [0, 8]);
+
+  useMotionValueEvent(topbarOpacity, 'change', (opacity) => {
+    const hasContrast = opacity >= 0.4;
+    if (hasContrast !== hasTopbarBackdrop) setHasTopbarBackdrop(hasContrast);
+  });
 
   const playTap = (target: HTMLElement | SVGSVGElement | null, direction: number) => {
     if (reduceMotion || !target) return;
@@ -301,10 +329,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const themeLabel =
     theme === 'system' ? 'Системная' : theme === 'light' ? 'Светлая' : 'Тёмная';
+  const activeStatusIndex = PROFILE_STATUS_OPTIONS.findIndex((option) => option.text === mood.text);
+  const weather = PROFILE_STATUS_OPTIONS[activeStatusIndex]?.weather ?? 'sunny';
+  const darkSkyBehindTopbar = !hasTopbarBackdrop && (weather === 'storm' || weather === 'night');
+
+  const closeSettingsSheet = () => {
+    setSettingsSheet(null);
+    if (settingsSheet === 'mood') menuButtonRef.current?.focus({ preventScroll: true });
+  };
+
+  const renderMoodOptions = (inSheet: boolean) => PROFILE_STATUS_OPTIONS.map((option, index) => (
+    <button
+      key={option.text}
+      type="button"
+      className="profile-mood-option"
+      aria-pressed={index === activeStatusIndex}
+      autoFocus={inSheet && index === Math.max(0, activeStatusIndex)}
+      onClick={() => {
+        setMood(option);
+        if (inSheet) {
+          closeSettingsSheet();
+        } else {
+          setMoodOpen(false);
+          moodButtonRef.current?.focus();
+        }
+        onNotify(`Статус обновлён: ${option.emoji} ${option.text}`);
+      }}
+    >
+      <MoodIcon emoji={option.emoji} /> {option.text}
+    </button>
+  ));
 
   return (
     <div className="screen-column-root">
-      <div className="profile-view" ref={profileRef}>
+      <div className="profile-view" ref={profileRef} data-dark-sky={darkSkyBehindTopbar ? '' : undefined}>
         <div className="profile-topbar" ref={topbarRef}>
           <motion.div className="profile-topbar-backdrop" style={{ opacity: topbarOpacity }} aria-hidden="true" />
           <div className="profile-topbar-mode" ref={modeControlRef}>
@@ -331,6 +389,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             icon={MoreHorizontalIcon}
             accent="indigo"
             onClick={(e) => {
+              menuButtonRef.current = e.currentTarget;
               const rect = e.currentTarget.getBoundingClientRect();
               setMenuAnchor({ x: rect.right - 12, y: rect.bottom + 6 });
             }}
@@ -342,7 +401,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <div className="profile-hero">
           <div className="profile-sky-anchor" aria-hidden="true">
-            <motion.div className="profile-sky" style={{ y: reduceMotion ? 0 : skyY, opacity: skyOpacity }} />
+            <motion.div
+              className="profile-sky"
+              data-weather={weather}
+              style={{ y: reduceMotion ? 0 : skyY, opacity: skyOpacity }}
+            >
+              <div className="profile-sky-gradients">
+                {PROFILE_SKY_MOODS.map((sky) => (
+                  <div key={sky} className={`profile-sky-gradient profile-sky-gradient--${sky}`} />
+                ))}
+              </div>
+              <div className="profile-sky-stars" />
+              <div className="profile-clouds">
+                {(['far', 'near'] as const).map((layer) => (
+                  <div key={layer} className={`profile-cloud-band profile-cloud-band--${layer}`}>
+                    <div className="profile-cloud-track">
+                      <span />
+                      <span />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="profile-sky-lightning" />
+              <div className="profile-sky-rain" />
+            </motion.div>
           </div>
           <div className="profile-hero-art">
             <motion.div
@@ -445,22 +527,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <ChevronDownIcon size={16} className="settings-chevron" />
             </button>
             <div className="profile-mood-options" id={moodOptionsId} hidden={!moodOpen}>
-              {MOOD_OPTIONS.map((option) => (
-                <button
-                  key={option.text}
-                  type="button"
-                  className="profile-mood-option"
-                  aria-pressed={option.text === mood.text}
-                  onClick={() => {
-                    setMood(option);
-                    setMoodOpen(false);
-                    moodButtonRef.current?.focus();
-                    onNotify(`Статус обновлён: ${option.emoji} ${option.text}`);
-                  }}
-                >
-                  <MoodIcon emoji={option.emoji} /> {option.text}
-                </button>
-              ))}
+              {renderMoodOptions(false)}
             </div>
 
             <motion.button
@@ -610,6 +677,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         title={`${mode.profileName} · ${mode.label}`}
         actions={[
           {
+            id: 'mood',
+            label: 'Статус в Мосте',
+            hint: mood.text,
+            icon: <MoodIcon emoji={mood.emoji} />,
+            onSelect: () => {
+              setMoodOpen(false);
+              setSettingsSheet('mood');
+            },
+          },
+          {
             id: 'copy',
             label: 'Скопировать визитку',
             hint: `Режим «${mode.contactLabel}»`,
@@ -638,12 +715,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onClose={() => setMenuAnchor(null)}
       />
 
-      {/* Settings Bottom Sheet (Конфиденциальность / Контакты / Яндекс ID) */}
       <BottomSheet
         open={Boolean(settingsSheet)}
-        onClose={() => setSettingsSheet(null)}
-        ariaLabel="Настройки профиля"
+        onClose={closeSettingsSheet}
+        ariaLabel={settingsSheet === 'mood' ? 'Статус в Мосте' : 'Настройки профиля'}
       >
+        {settingsSheet === 'mood' && (
+          <div>
+            <h2 className="sheet-title">Статус в Мосте</h2>
+            <div className="profile-mood-options">{renderMoodOptions(true)}</div>
+          </div>
+        )}
         {settingsSheet === 'privacy' && (
           <div>
             <h2 className="sheet-title">Конфиденциальность</h2>
