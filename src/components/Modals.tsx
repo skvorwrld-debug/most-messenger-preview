@@ -268,7 +268,7 @@ export const ModeModal: React.FC<ModeModalProps> = ({
   );
 };
 
-/* 2. Агент Мост Menu Bottom Sheet (17:3557: Чат / Планы / Материалы / Заметки) */
+/* 2. Агент Мост Menu Bottom Sheet (17:3557: Чат / Планы / Файлы / Заметки) */
 interface AgentMenuModalProps {
   open: boolean;
   activeSection: AgentSection;
@@ -290,8 +290,8 @@ const MENU_ITEMS: { id: AgentSection; label: string; desc: string; icon: React.R
     icon: <CalendarIcon size={20} />,
   },
   {
-    id: 'materials',
-    label: 'Материалы',
+    id: 'files',
+    label: 'Файлы',
     desc: 'Папки с документами и фото',
     icon: <FolderIcon size={20} />,
   },

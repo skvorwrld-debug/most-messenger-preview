@@ -423,7 +423,7 @@ export const INITIAL_CHATS: ChatItem[] = [
       {
         id: 'm-wed-1',
         sender: 'Даша',
-        text: 'Референсы по декору зала загрузила в Материалы, можно посмотреть в любое время.',
+        text: 'Референсы по декору зала загрузила в раздел «Файлы», можно посмотреть в любое время.',
         time: '7:30',
       },
       {
@@ -644,7 +644,7 @@ export const INITIAL_CHATS: ChatItem[] = [
       {
         id: 'm-ap-1',
         sender: 'Антон Папилов',
-        text: 'Документы на Шенген готовы, всё уже лежит в Материалах.',
+        text: 'Документы на Шенген готовы, всё уже лежит в разделе «Файлы».',
         time: 'Вчера',
       },
     ],
@@ -929,14 +929,14 @@ export const INITIAL_CHATS: ChatItem[] = [
     membersCount: 5,
     avatar: { type: 'image', src: ASSETS.feedMountains, shape: 'squircle' },
     lastSender: 'Артём:',
-    lastMessage: 'Маршрут у озера сохранён в Материалы',
+    lastMessage: 'Маршрут у озера сохранён в разделе «Файлы»',
     time: '11:15',
     read: true,
     messages: [
       {
         id: 'm-ht-1',
         sender: 'Артём Папилов',
-        text: 'Собрал карту тропы вдоль озера и домики на субботу — маршрут сохранён в Материалы.',
+        text: 'Собрал карту тропы вдоль озера и домики на субботу — маршрут сохранён в разделе «Файлы».',
         time: '11:15',
       },
     ],
@@ -1178,52 +1178,120 @@ export const INITIAL_TASKS: PlanTask[] = [
   },
 ];
 
+const folderArtwork = (name: string) => assetUrl(`assets/file-folders/${name}.webp`);
+
+function folderFiles(names: string[], type: string, size: string, date: string): MaterialFolder['items'] {
+  return names.map((name) => ({ name, type, size, date }));
+}
+
+function numberedFiles(label: string, count: number, extension: string) {
+  return Array.from({ length: count }, (_, index) =>
+    `${label}_${String(index + 1).padStart(2, '0')}.${extension}`
+  );
+}
+
 export const INITIAL_FOLDERS: MaterialFolder[] = [
   // Личное
   {
-    id: 'mat-1',
+    id: 'files-wedding',
     mode: 'personal',
-    title: 'Документы Шенген',
-    date: '3 марта',
-    previewSrc: ASSETS.matShengen,
+    title: 'Свадьба · Смета',
+    date: '9 марта',
+    previewSrc: folderArtwork('wedding'),
+    coverStyle: 'wedding',
     items: [
-      { name: 'Справка_с_работы.pdf', type: 'PDF', size: '420 КБ', date: '3 марта' },
-      { name: 'Бронь_отеля_Рим.pdf', type: 'PDF', size: '1.1 МБ', date: '2 марта' },
-      { name: 'Страховка_2026.pdf', type: 'PDF', size: '310 КБ', date: '1 марта' },
+      ...folderFiles(['Смета_свадьбы.xlsx', 'Бюджет_площадки.xlsx', 'График_оплат.xlsx', 'Список_гостей.xlsx'], 'Таблица', '148 КБ', '9 марта'),
+      ...folderFiles([
+        'Предложение_площадки.pdf', 'Меню_банкета.pdf', 'Схема_рассадки.pdf', 'Тайминг_дня.pdf',
+        'Смета_флориста.pdf', 'Смета_фотографа.pdf', 'Смета_декора.pdf', 'План_монтажа.pdf',
+      ], 'PDF', '620 КБ', '8 марта'),
+      ...folderFiles(numberedFiles('Флористика', 12, 'jpg'), 'Фото', '2 МБ', '7 марта'),
+      ...folderFiles(numberedFiles('Декор_зала', 12, 'jpg'), 'Фото', '2.5 МБ', '7 марта'),
+      ...folderFiles(numberedFiles('Сервировка', 10, 'jpg'), 'Фото', '1.8 МБ', '6 марта'),
     ],
   },
   {
-    id: 'mat-2',
+    id: 'files-design',
     mode: 'personal',
-    title: 'Фотографии моей собаки',
-    date: '19 февраля',
-    previewSrc: ASSETS.matDog,
+    title: 'Дизайн и макеты',
+    date: '8 марта',
+    previewSrc: folderArtwork('design'),
+    coverStyle: 'design',
     items: [
-      { name: 'Прогулка_в_парке.jpg', type: 'Фото', size: '3.4 МБ', date: '19 февраля' },
-      { name: 'С_одуванчиком.jpg', type: 'Фото', size: '2.8 МБ', date: '18 февраля' },
+      ...folderFiles([
+        'Арт_постер.pdf', 'Руководство_по_стилю.pdf', 'Цветовая_палитра.pdf', 'Типографика.pdf',
+        'Раскладка_плаката.pdf', 'Афиша_печать.pdf', 'Этикетки.pdf', 'Листовка.pdf', 'Открытки.pdf',
+        'Обложка.pdf', 'Стикерпак.pdf', 'Правки_для_типографии.pdf',
+      ], 'PDF', '1.2 МБ', '8 марта'),
+      ...folderFiles(numberedFiles('Проба_цвета', 8, 'png'), 'Изображение', '840 КБ', '7 марта'),
+      ...folderFiles(['Афиша.fig', 'Обложки.fig', 'Открытки.fig', 'Стикеры.fig'], 'Figma', '2.4 МБ', '6 марта'),
+    ],
+  },
+  {
+    id: 'files-contracts',
+    mode: 'personal',
+    title: 'Договоры и чеки',
+    date: '8 марта',
+    previewSrc: folderArtwork('contracts'),
+    coverStyle: 'contracts',
+    items: [
+      ...folderFiles([
+        'Договор_аренды.pdf', 'Договор_с_фотографом.pdf', 'Договор_с_флористом.pdf',
+        'Приложение_к_договору.pdf', 'Акт_приёма.pdf', 'Счёт_на_предоплату.pdf',
+      ], 'PDF', '396 КБ', '8 марта'),
+      ...folderFiles(numberedFiles('Чек_март', 6, 'pdf'), 'PDF', '94 КБ', '7 марта'),
+      ...folderFiles(numberedFiles('Чек_февраль', 6, 'pdf'), 'PDF', '112 КБ', '26 февраля'),
     ],
   },
   {
     id: 'mat-5',
     mode: 'personal',
-    title: 'Личные документы',
+    title: 'Мои документы',
     date: '19 февраля',
-    previewSrc: ASSETS.matPersonalDocs,
-    previewCrop: { width: '122.47%', height: '213.44%', left: '-10.89%', top: '-86.27%' },
+    coverStyle: 'documents',
+    sharedWith: { count: 8, avatarSrc: folderArtwork('friend') },
     items: [
       { name: 'Паспорт_разворот.pdf', type: 'PDF', size: '980 КБ', date: '19 февраля' },
       { name: 'Водительское_удостоверение.jpg', type: 'Фото', size: '1.4 МБ', date: '14 февраля' },
+      ...folderFiles([
+        'Свидетельство_о_рождении.pdf', 'Полис_ОМС.pdf', 'СНИЛС.pdf', 'ИНН.pdf',
+        'Диплом.pdf', 'Приложение_к_диплому.pdf', 'Архивная_справка.pdf', 'Доверенность.pdf',
+      ], 'PDF', '610 КБ', '14 февраля'),
+      ...folderFiles(['Фото_на_документы.jpg', 'Скан_подписи.jpg'], 'Фото', '960 КБ', '12 февраля'),
     ],
   },
   {
-    id: 'mat-6',
+    id: 'files-birthday',
     mode: 'personal',
-    title: 'Сборник\nмемов',
-    date: '12 февраля',
-    previewSrc: ASSETS.matMemes,
+    title: 'ДР Маши · Идеи',
+    date: '9 марта',
+    previewSrc: folderArtwork('birthday'),
+    coverStyle: 'birthday',
     items: [
+      ...folderFiles(['Варианты_торта.pdf', 'Список_подарков.pdf', 'Приглашение.pdf', 'План_вечера.pdf'], 'PDF', '440 КБ', '9 марта'),
       { name: 'Море_и_кофе.png', type: 'Изображение', size: '1.2 МБ', date: '12 февраля' },
       { name: 'Пятница_вечер.gif', type: 'GIF', size: '2.6 МБ', date: '9 февраля' },
+      ...folderFiles(numberedFiles('Идея_оформления', 15, 'jpg'), 'Фото', '1.6 МБ', '8 марта'),
+      ...folderFiles(numberedFiles('Фото_для_коллажа', 10, 'jpg'), 'Фото', '2.2 МБ', '6 марта'),
+    ],
+  },
+  {
+    id: 'mat-1',
+    mode: 'personal',
+    title: 'Путешествия',
+    date: '3 марта',
+    previewSrc: folderArtwork('travel'),
+    coverStyle: 'travel',
+    items: [
+      { name: 'Справка_с_работы.pdf', type: 'PDF', size: '420 КБ', date: '3 марта' },
+      { name: 'Бронь_отеля_Рим.pdf', type: 'PDF', size: '1.1 МБ', date: '2 марта' },
+      { name: 'Страховка_2026.pdf', type: 'PDF', size: '310 КБ', date: '1 марта' },
+      ...folderFiles(['Маршрут_Рим.pdf', 'Билеты_в_Рим.pdf', 'Билеты_обратно.pdf', 'Карта_окрестностей.pdf', 'Чеклист_поездки.pdf'], 'PDF', '480 КБ', '1 марта'),
+      { name: 'Прогулка_в_парке.jpg', type: 'Фото', size: '3.4 МБ', date: '19 февраля' },
+      { name: 'С_одуванчиком.jpg', type: 'Фото', size: '2.8 МБ', date: '18 февраля' },
+      ...folderFiles(numberedFiles('Рим', 18, 'jpg'), 'Фото', '3.1 МБ', '27 февраля'),
+      ...folderFiles(numberedFiles('Флоренция', 18, 'jpg'), 'Фото', '3.6 МБ', '25 февраля'),
+      ...folderFiles(numberedFiles('Побережье', 18, 'jpg'), 'Фото', '2.8 МБ', '21 февраля'),
     ],
   },
   // Рабочее

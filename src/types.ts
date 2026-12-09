@@ -2,7 +2,7 @@ export type AppModeId = 'personal' | 'work' | 'hobby';
 
 export type BottomTab = 'feed' | 'chats' | 'profile';
 
-export type AgentSection = 'chat' | 'plans' | 'materials' | 'notes';
+export type AgentSection = 'chat' | 'plans' | 'files' | 'notes';
 
 export interface CropStyle {
   width?: string;
@@ -146,8 +146,10 @@ export interface MaterialFolder {
   mode?: AppModeId;
   title: string;
   date: string;
-  previewSrc: string;
+  previewSrc?: string;
   previewCrop?: CropStyle;
+  coverStyle?: 'wedding' | 'design' | 'contracts' | 'documents' | 'birthday' | 'travel';
+  sharedWith?: { count: number; avatarSrc: string };
   items: { name: string; type: string; size: string; date: string }[];
 }
 

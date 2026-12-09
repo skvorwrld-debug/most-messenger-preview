@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AgentSection, NoteItem } from '../types';
+import { AgentHeader } from './AgentView';
 import {
-  AgentIcon,
-  ChevronLeftIcon,
   CopyIcon,
   MenuIcon,
   NoteIcon,
@@ -15,7 +14,6 @@ import {
   BottomSheet,
   ContextMenuPopover,
   ContextPoint,
-  IOS_LAYOUT_SPRING,
   IOS_POPOVER_SPRING,
   useLongPress,
 } from './MotionPrimitives';
@@ -32,13 +30,6 @@ interface NotesViewProps {
   onDeleteNote?: (noteId: string) => void;
   onDuplicateNote?: (note: NoteItem) => void;
 }
-
-const AGENT_TABS: { id: AgentSection; label: string }[] = [
-  { id: 'chat', label: 'Чат' },
-  { id: 'plans', label: 'Планы' },
-  { id: 'materials', label: 'Материалы' },
-  { id: 'notes', label: 'Заметки' },
-];
 
 const TAG_PRESETS = [
   { label: 'Семья', color: '#9797e7' },
@@ -138,53 +129,12 @@ export const NotesView: React.FC<NotesViewProps> = ({
 
   return (
     <>
-      <header className="detail-header">
-        <div className="detail-header-left">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.92 }}
-            className="mobile-back-btn mobile-only"
-            onClick={onBack}
-            aria-label="Назад"
-          >
-            <ChevronLeftIcon size={20} />
-          </motion.button>
-          <div className="detail-header-center">
-            <AgentIcon size={24} />
-            <div className="detail-title-group">
-              <span className="detail-title">Агент Мост</span>
-              {modeLabel && (
-                <span className="detail-subtitle online">Контекст: {modeLabel}</span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="agent-desktop-tabs" role="tablist">
-          {AGENT_TABS.map((t) => {
-            const isActive = agentSection === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`agent-desktop-tab ${isActive ? 'active' : ''}`}
-                onClick={() => onSelectAgentSection(t.id)}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="agent-workspace-tab-pill"
-                    className="agent-desktop-tab-pill"
-                    transition={IOS_LAYOUT_SPRING}
-                  />
-                )}
-                <span style={{ position: 'relative', zIndex: 1 }}>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
+      <AgentHeader
+        modeLabel={modeLabel}
+        activeSection={agentSection}
+        onSelectSection={onSelectAgentSection}
+        onBack={onBack}
+      >
         <motion.button
           type="button"
           whileTap={{ scale: 0.92 }}
@@ -197,7 +147,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
         >
           <SearchIcon size={20} />
         </motion.button>
-      </header>
+      </AgentHeader>
 
       <div className="workspace-scroll">
         <AnimatePresence initial={false}>

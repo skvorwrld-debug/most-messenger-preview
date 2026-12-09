@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { CALENDAR_DAYS } from '../data/mockData';
 import { AgentSection, PlanTask } from '../types';
+import { AgentTabs } from './AgentView';
 import {
   AgentIcon,
   CakeIcon,
@@ -32,13 +33,6 @@ interface PlansViewProps {
   highlightedTaskId?: string | null;
   onClearHighlight?: () => void;
 }
-
-const AGENT_TABS: { id: AgentSection; label: string }[] = [
-  { id: 'chat', label: 'Чат' },
-  { id: 'plans', label: 'Планы' },
-  { id: 'materials', label: 'Материалы' },
-  { id: 'notes', label: 'Заметки' },
-];
 
 const MONTH = 'Март';
 const YEAR = 2026;
@@ -126,24 +120,7 @@ export const PlansView: React.FC<PlansViewProps> = ({
           </div>
         </div>
 
-        <div className="agent-desktop-tabs" role="tablist">
-          {AGENT_TABS.map((tab) => {
-            const isActive = agentSection === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`agent-desktop-tab ${isActive ? 'active' : ''}`}
-                onClick={() => onSelectAgentSection(tab.id)}
-              >
-                {isActive && <span className="agent-desktop-tab-pill" />}
-                <span style={{ position: 'relative', zIndex: 1 }}>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <AgentTabs activeSection={agentSection} onSelectSection={onSelectAgentSection} />
 
         <button
           type="button"

@@ -5,7 +5,7 @@ import { ChatListPane } from './components/ChatListPane';
 import { ChatView } from './components/ChatView';
 import { FeedView } from './components/FeedView';
 import { IPhoneFrame } from './components/IPhoneFrame';
-import { MaterialsView } from './components/MaterialsView';
+import { FilesView } from './components/FilesView';
 import {
   AgentMenuModal,
   CreateChatModal,
@@ -278,7 +278,7 @@ function buildContextualAgentReply(
       .join(', ');
     return {
       badge,
-      answer: `В разделе «Материалы» режима «${mode.label}» доступны папки: ${
+      answer: `В разделе «Файлы» режима «${mode.label}» доступны папки: ${
         folderNames || 'личные файлы'
       }.${
         qc ? ` По контексту диалога: ${qc.agentContext}.` : ''
@@ -840,7 +840,7 @@ function AppContent() {
           id: `a-${Date.now()}`,
           sender: 'Агент Мост',
           isAgent: true,
-          text: `Принял в контекст «${targetModeLabel}»! Могу добавить это в Планы на 9 марта, сохранить в Заметки или прикрепить к папке в Материалах. Откройте «Меню» снизу, чтобы перейти в нужный раздел.`,
+          text: `Принял в контекст «${targetModeLabel}»! Могу добавить это в Планы на 9 марта, сохранить в Заметки или прикрепить к папке в разделе «Файлы». Откройте «Меню» снизу, чтобы перейти в нужный раздел.`,
           time: nowTime(),
         };
       }
@@ -1201,8 +1201,7 @@ function AppContent() {
         mode: modeId,
         title,
         date: 'Сегодня',
-        previewSrc: ASSETS.matInterior,
-        items: [{ name: 'Новый_файл.pdf', type: 'PDF', size: '128 КБ', date: 'Сегодня' }],
+        items: [],
       },
       ...prev,
     ]);
@@ -1417,12 +1416,12 @@ function AppContent() {
     setTasks((prev) => prev.filter((t) => t.id !== 'wedding-autopilot-task'));
   };
 
-  // Detail pane renders Agent Workspace (Chat / Plans / Materials / Notes) or Chat Detail
+  // Detail pane renders Agent Workspace (Chat / Plans / Files / Notes) or Chat Detail
   const renderMainContent = () => {
     if (isAgentActive) {
-      if (agentSection === 'materials') {
+      if (agentSection === 'files') {
         return (
-          <MaterialsView
+          <FilesView
             modeLabel={mode.label}
             folders={modeFolders}
             agentSection={agentSection}

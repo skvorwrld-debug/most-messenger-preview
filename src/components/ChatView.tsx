@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, PanInfo, motion, useDragControls } from 'framer-motion';
 import { ASSETS } from '../data/assets';
 import { AgentSection, ChatItem, ChatMessage, NoteItem } from '../types';
+import { AgentTabs } from './AgentView';
 import { Avatar } from './Avatar';
 import { Carousel } from './Carousel';
 import { WeddingAutopilotCard } from './WeddingAutopilotCard';
@@ -34,7 +35,6 @@ import {
 import {
   ContextMenuPopover,
   ContextPoint,
-  IOS_LAYOUT_SPRING,
   IOS_POPOVER_SPRING,
   IOS_SHEET_SPRING,
   useLongPress,
@@ -85,13 +85,6 @@ interface ChatViewProps {
  onNavigateToWeddingCalendar: () => void;
  onResetWeddingAutopilot?: () => void;
 }
-
-const AGENT_TABS: { id: AgentSection; label: string }[] = [
-  { id: 'chat', label: 'Чат' },
-  { id: 'plans', label: 'Планы' },
-  { id: 'materials', label: 'Материалы' },
-  { id: 'notes', label: 'Заметки' },
-];
 
 const MESSAGE_REACTIONS = ['❤️', '👍', '🔥', '😂', '✨', '👀'];
 
@@ -1046,30 +1039,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </div>
 
         {isAgent && (
-          <div className="agent-desktop-tabs" role="tablist">
-            {AGENT_TABS.map((t) => {
-              const isActive = agentSection === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`agent-desktop-tab ${isActive ? 'active' : ''}`}
-                  onClick={() => onSelectAgentSection(t.id)}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="agent-workspace-tab-pill"
-                      className="agent-desktop-tab-pill"
-                      transition={IOS_LAYOUT_SPRING}
-                    />
-                  )}
-                  <span style={{ position: 'relative', zIndex: 1 }}>{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <AgentTabs activeSection={agentSection} onSelectSection={onSelectAgentSection} />
         )}
 
         <div className="detail-header-actions">
@@ -1395,9 +1365,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
           },
           {
             id: 'materials',
-            label: 'Файл из Материалов',
+            label: 'Файл из папки',
             icon: <FolderIcon size={17} />,
-            onSelect: () => onNotify?.('Открыт доступ к файлам Материалов Моста'),
+            onSelect: () => onNotify?.('Открыт доступ к файлам Агента Мост'),
           },
           ...(onAddChatNote
             ? [
