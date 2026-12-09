@@ -15,6 +15,7 @@ import {
   MoreHorizontalIcon,
   ShareIcon,
   SlidersIcon,
+  TactileActionButton,
   ThemeIcon,
   UsersIcon,
   VideoIcon,
@@ -112,10 +113,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               onClick={onOpenModeModal}
             />
 
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.92 }}
-              className="icon-circle-btn"
+            <TactileActionButton
+              icon={MoreHorizontalIcon}
+              watermark="MENU"
+              accent="indigo"
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setMenuAnchor({ x: rect.right - 12, y: rect.bottom + 6 });
@@ -123,9 +124,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               aria-label="Дополнительно"
               aria-expanded={Boolean(menuAnchor)}
               title="Меню профиля"
-            >
-              <MoreHorizontalIcon size={18} />
-            </motion.button>
+            />
           </div>
 
           <div className="profile-hero-art" ref={stickerScope}>

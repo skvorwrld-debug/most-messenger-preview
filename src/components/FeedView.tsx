@@ -6,11 +6,13 @@ import {
   CheckIcon,
   CloseIcon,
   ExpandIcon,
+  FilterSlidersIcon,
   NoteIcon,
   PlusIcon,
   SendIcon,
   TabChatsIcon,
   TabFeedIcon,
+  TactileActionButton,
 } from './Icons';
 import { Carousel } from './Carousel';
 import { PhotoViewer } from './ChatView';
@@ -102,25 +104,6 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
     after: ASSETS.matInterior,
   },
 };
-
-const FilterSlidersIcon: React.FC = () => (
-  <svg
-    width={18}
-    height={18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.85}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <line x1="4" y1="7" x2="20" y2="7" />
-    <circle cx="9" cy="7" r="2.25" fill="var(--feed-filter-bg, #ffffff)" />
-    <line x1="4" y1="17" x2="20" y2="17" />
-    <circle cx="15" cy="17" r="2.25" fill="var(--feed-filter-bg, #ffffff)" />
-  </svg>
-);
 
 const NotesBookmarkSticker: React.FC = () => (
   <svg viewBox="0 0 54 54" fill="none" aria-hidden="true">
@@ -920,16 +903,16 @@ export const FeedView: React.FC<FeedViewProps> = ({
         <div className="chatlist-top feed-top">
           <div className="chatlist-header">
             <ModeHeaderTrigger label={mode.label} open={modeModalOpen} showDot={false} onClick={onOpenModeModal} />
-            <button
-              type="button"
-              className={`feed-filter-btn${topic ? ' is-filtered' : ''}`}
+            <TactileActionButton
+              icon={FilterSlidersIcon}
+              watermark="FILTER"
+              accent="indigo"
+              className={topic ? 'is-filtered' : undefined}
               aria-label={topic ? `Фильтры: ${topic}` : 'Фильтры'}
               aria-expanded={Boolean(menu && !menuPost)}
               title="Фильтры"
               onClick={(event) => setMenu({ point: buttonAnchor(event.currentTarget) })}
-            >
-              <FilterSlidersIcon />
-            </button>
+            />
           </div>
         </div>
 

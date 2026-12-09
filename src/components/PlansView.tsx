@@ -3,7 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import { ASSETS } from '../data/assets';
 import { CALENDAR_DAYS } from '../data/mockData';
 import { AgentSection, PlanTask } from '../types';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, MenuIcon, PlusIcon } from './Icons';
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, MenuIcon, PlusIcon, TactileActionButton } from './Icons';
 import { BottomSheet } from './MotionPrimitives';
 
 interface PlansViewProps {
@@ -265,14 +265,13 @@ export const PlansView: React.FC<PlansViewProps> = ({
         </section>
       </div>
 
-      <button
-        type="button"
+      <TactileActionButton
+        icon={PlusIcon}
+        watermark="PLAN"
         className="plans-add-fab"
         onClick={() => setCreating(true)}
         aria-label="Добавить задачу"
-      >
-        <PlusIcon size={28} />
-      </button>
+      />
 
       <BottomSheet open={creating} onClose={() => setCreating(false)} ariaLabel="Новая задача">
         <form className="plans-task-form" onSubmit={handleSubmit}>

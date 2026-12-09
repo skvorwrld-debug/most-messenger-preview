@@ -4,12 +4,14 @@ export interface IconProps {
   size?: number;
   className?: string;
   style?: React.CSSProperties;
+  strokeWidth?: number;
 }
 
 const SvgBase: React.FC<IconProps & { children: React.ReactNode }> = ({
   size = 20,
   className,
   style,
+  strokeWidth = 1.75,
   children,
 }) => (
   <svg
@@ -18,7 +20,7 @@ const SvgBase: React.FC<IconProps & { children: React.ReactNode }> = ({
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.75}
+    strokeWidth={strokeWidth}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -31,6 +33,30 @@ const SvgBase: React.FC<IconProps & { children: React.ReactNode }> = ({
   >
     {children}
   </svg>
+);
+
+interface TactileActionButtonProps extends Omit<React.ComponentPropsWithoutRef<'button'>, 'children' | 'type'> {
+  icon: React.ComponentType<IconProps>;
+  watermark: string;
+  accent?: 'emerald' | 'indigo';
+  'aria-label': string;
+}
+
+export const TactileActionButton: React.FC<TactileActionButtonProps> = ({
+  icon: Icon,
+  watermark,
+  accent = 'emerald',
+  className = '',
+  ...buttonProps
+}) => (
+  <button
+    {...buttonProps}
+    type="button"
+    className={`tactile-action-btn tactile-action-btn--${accent} ${className}`.trim()}
+  >
+    <span className="tactile-action-watermark" aria-hidden="true">{watermark}</span>
+    <Icon size={24} strokeWidth={2.4} />
+  </button>
 );
 
 /* --- Navigation & Header Icons --- */
@@ -331,6 +357,14 @@ export const IdBadgeIcon: React.FC<IconProps> = (props) => (
 export const SlidersIcon: React.FC<IconProps> = (props) => (
   <SvgBase {...props}>
     <path d="M4 7h9M17 7h3M14 5v4M4 17h3M11 17h9M10 15v4" />
+  </SvgBase>
+);
+
+export const FilterSlidersIcon: React.FC<IconProps> = (props) => (
+  <SvgBase {...props}>
+    <path d="M4 7h2.5m5 0H20M4 17h8.5m5 0H20" />
+    <circle cx="9" cy="7" r="2.5" />
+    <circle cx="15" cy="17" r="2.5" />
   </SvgBase>
 );
 

@@ -26,6 +26,7 @@ import {
   PinIcon,
   PlusIcon,
   ReadDoubleCheckIcon,
+  TactileActionButton,
   UnreadDotIcon,
   UsersIcon,
   VideoIcon as MenuVideoIcon,
@@ -694,19 +695,17 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
               )}
             </div>
 
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.92 }}
-              className="icon-circle-btn green"
+            <TactileActionButton
+              icon={PlusIcon}
+              watermark="CHAT"
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setPlusMenuAnchor({ x: rect.left + rect.width / 2, y: rect.bottom + 6 });
               }}
               title="Создать или позвонить"
               aria-label="Новое действие"
-            >
-              <PlusIcon size={20} />
-            </motion.button>
+              aria-expanded={Boolean(plusMenuAnchor)}
+            />
           </div>
         </div>
 
