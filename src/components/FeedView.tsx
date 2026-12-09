@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { ASSETS } from '../data/assets';
+import { ASSETS, assetUrl } from '../data/assets';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem, PlanTask } from '../types';
 import {
   CheckIcon,
@@ -12,6 +12,7 @@ import {
 import { Carousel } from './Carousel';
 import { PhotoViewer } from './ChatView';
 import { ImageCompare } from './ImageCompare';
+import { SwipeDeck, type SwipePoll } from './SwipeDeck';
 import {
   ContextMenuPopover,
   ContextPoint,
@@ -295,6 +296,49 @@ const FEED_AI_PROMPT_CARDS = [
     prompt: 'Подбери лучшие идеи и советы на основе свежих постов из моей ленты',
   },
 ] as const;
+
+const COMMUNITY_POLLS: readonly SwipePoll[] = [
+  {
+    id: 'wedding-palette',
+    community: 'Свадьба',
+    topic: 'Опрос',
+    photo: assetUrl('assets/chat-photos/wedding-4.jpg'),
+    question: 'Белые цветы и оливковые салфетки?',
+    description: 'Даша собирает финальные варианты сервировки для зала.',
+    votesFor: 8,
+    votesTotal: 11,
+  },
+  {
+    id: 'masha-gift',
+    community: 'ДР Маши',
+    topic: 'Голосование',
+    photo: assetUrl('assets/chat-photos/birthday-3.jpg'),
+    question: 'Подарим Маше сертификат на керамику?',
+    description: 'Людочка предлагает сложиться на мастер-класс в студии у парка.',
+    votesFor: 3,
+    votesTotal: 5,
+  },
+  {
+    id: 'neighbors-lobby',
+    community: 'Соседи',
+    topic: 'Дом',
+    photo: ASSETS.matInterior,
+    question: 'Поставим скамью и растения в холле?',
+    description: 'Евгения предлагает начать с уголка рядом с консьержем.',
+    votesFor: 15,
+    votesTotal: 22,
+  },
+  {
+    id: 'design-release',
+    community: 'Дизайн-чат',
+    topic: 'Релиз',
+    photo: ASSETS.feedCoffee,
+    question: 'Включаем новые токены в релиз 2.4?',
+    description: 'Токены движения и отступов готовы к передаче во фронтенд.',
+    votesFor: 7,
+    votesTotal: 10,
+  },
+];
 
 const FEED_POSTS: FeedPost[] = [
   // ——— Личное ———
@@ -845,6 +889,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 </div>
               </div>
             </article>
+
+            <SwipeDeck title="Опросы от сообществ" cards={COMMUNITY_POLLS} storageKey="most:community-polls:v1" />
 
             {bentoRows.map((row, idx) => {
               if (row.type === 'pair') {
