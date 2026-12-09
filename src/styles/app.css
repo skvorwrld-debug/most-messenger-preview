@@ -3853,28 +3853,16 @@ button {
 }
 
 .feed-author-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   font-size: 14px;
   line-height: 1.2;
   color: var(--ink-heading);
 }
 
-.feed-author-name strong,
+.feed-author-name,
 .feed-author-meta {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.feed-author-badge {
-  flex: 0 0 auto;
-  color: var(--feed-blue);
-}
-
-[data-theme='dark'] .feed-author-badge {
-  color: #477fca;
 }
 
 .feed-author-meta {

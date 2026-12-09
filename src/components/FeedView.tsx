@@ -557,23 +557,7 @@ function FeedAuthor({ post }: { post: FeedPublication }) {
     <header className="feed-author">
       <img className="feed-author-avatar" src={post.channelAvatar} alt="" loading="lazy" />
       <div className="feed-author-text">
-        <div className="feed-author-name">
-          <strong>{post.channelName}</strong>
-          <svg
-            className="feed-author-badge"
-            role="img"
-            aria-label="Подтверждённый канал"
-            width="15"
-            height="15"
-            viewBox="0 0 16 16"
-          >
-            <path
-              fill="currentColor"
-              d="M8 0.9 10.1 2.2l2.5.2 1 2.3 1.6 1.9-.5 2.4.3 2.5-2 1.4-1.3 2.1-2.5-.2L7 15.1l-1.9-1.6-2.4-.7-.5-2.5L.8 8.2l1-2.2.2-2.5 2.4-.9L6.2 1z"
-            />
-            <path d="m5 8 2 2 4-4" fill="none" stroke="#fff" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
+        <strong className="feed-author-name">{post.channelName}</strong>
         <span className="feed-author-meta">
           {post.channelMeta} · {'community' in post ? post.community : post.topic}
         </span>
