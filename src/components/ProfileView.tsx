@@ -1,9 +1,8 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   LayoutGroup,
   motion,
   useAnimate,
-  useMotionTemplate,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -69,7 +68,7 @@ const PROFILE_STICKERS = [
     id: 'chili',
     label: 'Перец и пламя',
     offset: [0, 0],
-    scatter: { x: -32, y: 120, rotate: -14, reducedHideAt: 12 },
+    scatter: { x: -32, y: 90, rotate: -14 },
     contour: `M124 23 L136 25 127 40 127 60 134 70 156 85 160 98 168 98 169 87 161 74
       149 68 149 61 164 51 175 52 185 59 192 74 189 103 203 115 207 135 199 142
       193 163 182 181 156 207 135 218 116 223 78 222 48 208 31 185 36 173 66 179
@@ -89,7 +88,7 @@ const PROFILE_STICKERS = [
     id: 'spark',
     label: 'Бомбочка с искрой',
     offset: [240, 0],
-    scatter: { x: 43, y: 113, rotate: 12, reducedHideAt: 12 },
+    scatter: { x: 43, y: 83, rotate: 12 },
     contour: `M150 18 L156 20 168 51 203 36 204 42 188 70 213 77 216 83 187 93
       200 119 199 124 169 110 159 136 154 132 148 111 138 118 133 116 135 98
       126 104 123 110 132 119 129 130 143 145 149 162 146 194 127 219 111 228
@@ -111,7 +110,7 @@ const PROFILE_STICKERS = [
     id: 'cocktail',
     label: 'Рука с коктейлем',
     offset: [0, 240],
-    scatter: { x: -47, y: 28, rotate: 10, reducedHideAt: 104 },
+    scatter: { x: -47, y: 28, rotate: 10 },
     contour: `M125 22 L175 25 193 31 198 37 196 54 187 71 170 86 143 99 159 105
       166 115 165 127 158 133 164 139 165 151 159 159 144 162 145 189 169 196
       174 208 154 217 118 218 100 214 96 210 98 200 95 200 78 221 67 222 54 216
@@ -129,7 +128,7 @@ const PROFILE_STICKERS = [
     id: 'design',
     label: 'Цветные блоки',
     offset: [240, 240],
-    scatter: { x: 38, y: 49, rotate: -12, reducedHideAt: 104 },
+    scatter: { x: 38, y: 49, rotate: -12 },
     contour: `M83 28 L164 29 185 44 191 61 187 81 170 96 183 107 189 119 190 135
       184 150 172 161 159 166 139 165 122 153 120 205 108 220 91 227 76 227
       61 221 51 211 46 196 51 176 65 162 49 149 44 125 52 107 66 95 50 82
@@ -148,9 +147,10 @@ const PROFILE_STICKERS = [
   },
 ] as const;
 
-const AVATAR_DOCK_SCROLL = 150;
 const PROFILE_SCROLL_SPRING = { stiffness: 520, damping: 46, restDelta: 0.01 };
-const STICKER_SCROLL_RANGE = [0, 130];
+const STICKER_SCROLL_RANGE = [0, 100];
+const HERO_AVATAR_SCROLL_RANGE = [0, 130];
+const COMPACT_IDENTITY_SCROLL_RANGE = [115, 155];
 
 interface ProfileStickerProps {
   sticker: (typeof PROFILE_STICKERS)[number];
@@ -169,16 +169,14 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
   const rotate = useTransform(scrollY, STICKER_SCROLL_RANGE, [0, scatter.rotate]);
   const scale = useTransform(scrollY, STICKER_SCROLL_RANGE, [1, 0.72]);
   const opacity = useTransform(scrollY, STICKER_SCROLL_RANGE, [1, 0]);
-  const visibility = useTransform(() => (
-    (reduceMotion ? scrollY.get() < scatter.reducedHideAt : opacity.get() > 0) ? 'visible' : 'hidden'
-  ));
+  const visibility = useTransform(opacity, (value) => value > 0 ? 'visible' : 'hidden');
 
   return (
     <motion.button
       type="button"
       className={`profile-sticker profile-sticker--${id}`}
       aria-label={label}
-      style={reduceMotion ? { visibility } : { x, y, rotate, scale, opacity, visibility }}
+      style={reduceMotion ? { opacity, visibility } : { x, y, rotate, scale, opacity, visibility }}
       onClick={() => onTap(artworkRef.current)}
     >
       <svg ref={artworkRef} viewBox="0 0 240 240" aria-hidden="true" focusable="false">
@@ -246,19 +244,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const moodOptionsId = useId();
   const stickerClipPrefix = useId();
   const moodButtonRef = useRef<HTMLButtonElement>(null);
+  const topbarRef = useRef<HTMLDivElement>(null);
+  const modeControlRef = useRef<HTMLDivElement>(null);
   const [profileRef, animateTap] = useAnimate<HTMLDivElement>();
   const reduceMotion = useReducedMotion() ?? false;
   const { scrollY } = useScroll({ container: profileRef });
   const smoothScrollY = useSpring(scrollY, PROFILE_SCROLL_SPRING);
-  const avatarTravel = useTransform(reduceMotion ? scrollY : smoothScrollY, [0, AVATAR_DOCK_SCROLL], [1, 0]);
-  const avatarY = useMotionTemplate`calc(var(--profile-avatar-travel) * ${avatarTravel})`;
-  const avatarScale = useTransform(() => {
-    const dockedScale = 32 / 144;
-    if (reduceMotion) return scrollY.get() < AVATAR_DOCK_SCROLL ? 1 : dockedScale;
-    return dockedScale + (1 - dockedScale) * avatarTravel.get();
-  });
-  const titleOpacity = useTransform(scrollY, [110, 155], [0, 1]);
-  const navbarOpacity = useTransform(scrollY, [20, 105], [0, 1]);
+  const heroAvatarY = useTransform(smoothScrollY, HERO_AVATAR_SCROLL_RANGE, [0, -58]);
+  const heroAvatarScale = useTransform(smoothScrollY, HERO_AVATAR_SCROLL_RANGE, [1, 0.35]);
+  const heroAvatarOpacity = useTransform(scrollY, [70, 130], [1, 0]);
+  const compactIdentityY = useTransform(smoothScrollY, COMPACT_IDENTITY_SCROLL_RANGE, [6, 0]);
+  const compactIdentityScale = useTransform(smoothScrollY, COMPACT_IDENTITY_SCROLL_RANGE, [0.85, 1]);
+  const compactIdentityOpacity = useTransform(scrollY, COMPACT_IDENTITY_SCROLL_RANGE, [0, 1]);
+  const topbarOpacity = useTransform(scrollY, [0, 110], [0, 1]);
   const skyY = useTransform(smoothScrollY, [0, 150], [0, -36]);
   const skyOpacity = useTransform(scrollY, [105, 150], [1, 0]);
   const leftMemoryTilt = useTransform(smoothScrollY, [0, 280], [0, 3.5]);
@@ -286,35 +284,75 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setMood(mode.defaultMood);
   }, [mode.id, mode.defaultMood]);
 
+  useLayoutEffect(() => {
+    const topbar = topbarRef.current;
+    const modeControl = modeControlRef.current;
+    if (!topbar || !modeControl) return;
+
+    // Reserve the mode button's width on both sides so long labels cannot shift the center column.
+    const measureModeControl = () => {
+      topbar.style.setProperty('--profile-topbar-mode-width', getComputedStyle(modeControl).width);
+    };
+    measureModeControl();
+    const observer = new ResizeObserver(measureModeControl);
+    observer.observe(modeControl);
+    return () => observer.disconnect();
+  }, []);
+
   const themeLabel =
     theme === 'system' ? 'Системная' : theme === 'light' ? 'Светлая' : 'Тёмная';
 
   return (
     <div className="screen-column-root">
       <div className="profile-view" ref={profileRef}>
-        <div className="profile-navbar">
-          <motion.div className="profile-navbar-backdrop" style={{ opacity: navbarOpacity }} aria-hidden="true" />
-          <div className="profile-hero-topbar">
+        <div className="profile-topbar" ref={topbarRef}>
+          <motion.div className="profile-topbar-backdrop" style={{ opacity: topbarOpacity }} aria-hidden="true" />
+          <div className="profile-topbar-mode" ref={modeControlRef}>
             <ModeHeaderTrigger
               label={mode.label}
               open={modeModalOpen}
               showDot={false}
               onClick={onOpenModeModal}
             />
+          </div>
+          <motion.div
+            className="profile-topbar-identity"
+            style={{
+              opacity: compactIdentityOpacity,
+              y: reduceMotion ? 0 : compactIdentityY,
+              scale: reduceMotion ? 1 : compactIdentityScale,
+            }}
+            aria-hidden="true"
+          >
+            <img className="profile-topbar-avatar" src={ASSETS.profileAvatar} alt="" />
+            <span className="profile-topbar-name">{mode.profileName}</span>
+          </motion.div>
+          <TactileActionButton
+            icon={MoreHorizontalIcon}
+            accent="indigo"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setMenuAnchor({ x: rect.right - 12, y: rect.bottom + 6 });
+            }}
+            aria-label="Дополнительно"
+            aria-expanded={Boolean(menuAnchor)}
+            title="Меню профиля"
+          />
+        </div>
 
-            <TactileActionButton
-              icon={MoreHorizontalIcon}
-              accent="indigo"
-              onClick={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                setMenuAnchor({ x: rect.right - 12, y: rect.bottom + 6 });
+        <div className="profile-hero">
+          <div className="profile-sky-anchor" aria-hidden="true">
+            <motion.div className="profile-sky" style={{ y: reduceMotion ? 0 : skyY, opacity: skyOpacity }} />
+          </div>
+          <div className="profile-hero-art">
+            <motion.div
+              className="profile-avatar-motion"
+              style={{
+                opacity: heroAvatarOpacity,
+                y: reduceMotion ? 0 : heroAvatarY,
+                scale: reduceMotion ? 1 : heroAvatarScale,
               }}
-              aria-label="Дополнительно"
-              aria-expanded={Boolean(menuAnchor)}
-              title="Меню профиля"
-            />
-
-            <motion.div className="profile-avatar-motion" style={{ y: avatarY, scale: avatarScale }}>
+            >
               <motion.div
                 key={mode.id}
                 className="profile-avatar-wrap"
@@ -326,17 +364,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </motion.div>
             </motion.div>
 
-            <motion.span className="profile-navbar-name" style={{ opacity: titleOpacity }} aria-hidden="true">
-              {mode.profileName}
-            </motion.span>
-          </div>
-        </div>
-
-        <div className="profile-hero">
-          <div className="profile-sky-anchor" aria-hidden="true">
-            <motion.div className="profile-sky" style={{ y: reduceMotion ? 0 : skyY, opacity: skyOpacity }} />
-          </div>
-          <div className="profile-hero-art">
             {PROFILE_STICKERS.map((sticker, index) => (
               <ProfileSticker
                 key={sticker.id}
