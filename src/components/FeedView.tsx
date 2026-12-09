@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { ASSETS, assetUrl } from '../data/assets';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem, PlanTask } from '../types';
@@ -8,6 +8,9 @@ import {
   ExpandIcon,
   NoteIcon,
   PlusIcon,
+  SendIcon,
+  TabChatsIcon,
+  TabFeedIcon,
 } from './Icons';
 import { Carousel } from './Carousel';
 import { PhotoViewer } from './ChatView';
@@ -16,7 +19,6 @@ import { SwipeDeck, type SwipePoll } from './SwipeDeck';
 import {
   ContextMenuPopover,
   ContextPoint,
-  IOS_POPOVER_SPRING,
   IOS_SPRING,
   ModeHeaderTrigger,
   useLongPress,
@@ -36,32 +38,28 @@ interface FeedViewProps {
   onNotify: (msg: string) => void;
 }
 
-interface FeedPost {
+interface FeedPostBase {
   id: string;
   mode: AppModeId;
   topic: string;
-  layout: 'square' | 'wide';
   channelName: string;
   channelMeta: string;
   channelAvatar: string;
   title: string;
   body: string;
+}
+
+interface FeedPost extends FeedPostBase {
   slides: string[];
 }
 
-interface CompareFeedPost {
-  id: string;
-  mode: AppModeId;
-  topic: string;
-  channelName: string;
-  channelMeta: string;
-  channelAvatar: string;
-  title: string;
-  hint: string;
+interface CompareFeedPost extends FeedPostBase {
+  community: string;
   before: string;
   after: string;
-  labels: [string, string];
 }
+
+type FeedPublication = FeedPost | CompareFeedPost;
 
 const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
   personal: {
@@ -69,13 +67,13 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
     mode: 'personal',
     topic: 'Дом',
     channelName: 'Дом и форма',
-    channelMeta: 'Только что',
+    channelMeta: '3 мин назад',
+    community: 'Интерьеры',
     channelAvatar: ASSETS.alexandra,
     title: 'Свет и фактура: как интерьер меняется за один день',
-    hint: 'Потяните ползунок влево или вправо, чтобы сравнить',
+    body: 'Сравните, как рассеянный свет и тёплые фактуры меняют комнату. Потяните ползунок, чтобы увидеть оба варианта.',
     before: ASSETS.feedCoffee,
     after: ASSETS.matInterior,
-    labels: ['До', 'После'],
   },
   work: {
     id: 'fp-compare-work',
@@ -83,12 +81,12 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
     topic: 'Дизайн',
     channelName: 'Дизайн-система Мост',
     channelMeta: 'Только что',
+    community: 'Дизайн-чат',
     channelAvatar: ASSETS.callDaria,
     title: 'Среда и фокус: обновление пространства команды',
-    hint: 'Потяните ползунок, чтобы сравнить варианты оформления',
+    body: 'Переставили мебель и добавили мягкий свет в зоне для встреч. Потяните ползунок, чтобы сравнить варианты.',
     before: ASSETS.feedFashion,
     after: ASSETS.matInterior,
-    labels: ['До', 'После'],
   },
   hobby: {
     id: 'fp-compare-hobby',
@@ -96,12 +94,12 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
     topic: 'Интерьер',
     channelName: 'Керамика и свет',
     channelMeta: 'Только что',
+    community: 'Мастерская',
     channelAvatar: ASSETS.evgenia,
     title: 'Утренний дневной свет и тёплый вечерний сценарий 2700K',
-    hint: 'Потяните ползунок, чтобы сравнить атмосферу',
+    body: 'Днём свет подчёркивает фактуру керамики, вечером смягчает тени. Потяните ползунок, чтобы сравнить.',
     before: ASSETS.feedCoffee,
     after: ASSETS.matInterior,
-    labels: ['До', 'После'],
   },
 };
 
@@ -297,8 +295,8 @@ const FEED_AI_PROMPT_CARDS = [
   },
 ] as const;
 
-const COMMUNITY_POLLS: readonly SwipePoll[] = [
-  {
+const COMMUNITY_STORIES = {
+  wedding: {
     id: 'wedding-palette',
     community: 'Свадьба',
     topic: 'Опрос',
@@ -308,7 +306,7 @@ const COMMUNITY_POLLS: readonly SwipePoll[] = [
     votesFor: 8,
     votesTotal: 11,
   },
-  {
+  birthday: {
     id: 'masha-gift',
     community: 'ДР Маши',
     topic: 'Голосование',
@@ -318,7 +316,7 @@ const COMMUNITY_POLLS: readonly SwipePoll[] = [
     votesFor: 3,
     votesTotal: 5,
   },
-  {
+  neighbors: {
     id: 'neighbors-lobby',
     community: 'Соседи',
     topic: 'Дом',
@@ -328,7 +326,7 @@ const COMMUNITY_POLLS: readonly SwipePoll[] = [
     votesFor: 15,
     votesTotal: 22,
   },
-  {
+  design: {
     id: 'design-release',
     community: 'Дизайн-чат',
     topic: 'Релиз',
@@ -338,7 +336,11 @@ const COMMUNITY_POLLS: readonly SwipePoll[] = [
     votesFor: 7,
     votesTotal: 10,
   },
-];
+} satisfies Record<string, SwipePoll>;
+
+const { wedding, birthday, design, neighbors } = COMMUNITY_STORIES;
+const STORY_ORDER = [wedding, birthday, design, neighbors];
+const COMMUNITY_POLLS = [wedding, birthday, neighbors, design];
 
 const FEED_POSTS: FeedPost[] = [
   // ——— Личное ———
@@ -346,7 +348,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-1',
     mode: 'personal',
     topic: 'Стиль',
-    layout: 'square',
     channelName: 'The Blueprint',
     channelMeta: '2 ч назад',
     channelAvatar: ASSETS.anyaFilatova,
@@ -358,7 +359,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-2',
     mode: 'personal',
     topic: 'Стиль',
-    layout: 'square',
     channelName: 'no panic',
     channelMeta: '4 ч назад',
     channelAvatar: ASSETS.antonPapilov,
@@ -370,7 +370,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-3',
     mode: 'personal',
     topic: 'Город',
-    layout: 'wide',
     channelName: 'Горы ближе',
     channelMeta: '5 ч назад',
     channelAvatar: ASSETS.artemPapilov,
@@ -382,7 +381,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-4',
     mode: 'personal',
     topic: 'Город',
-    layout: 'square',
     channelName: 'Кофе и точка',
     channelMeta: '6 ч назад',
     channelAvatar: ASSETS.daria,
@@ -394,7 +392,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-5',
     mode: 'personal',
     topic: 'Дом',
-    layout: 'square',
     channelName: 'Дом и форма',
     channelMeta: 'вчера',
     channelAvatar: ASSETS.alexandra,
@@ -406,7 +403,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-6',
     mode: 'personal',
     topic: 'Дом',
-    layout: 'wide',
     channelName: 'Маршруты',
     channelMeta: 'вчера',
     channelAvatar: ASSETS.evgenia,
@@ -420,7 +416,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-w-1',
     mode: 'work',
     topic: 'Дизайн',
-    layout: 'square',
     channelName: 'Дизайн-система Мост',
     channelMeta: '1 ч назад',
     channelAvatar: ASSETS.callDaria,
@@ -432,7 +427,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-w-2',
     mode: 'work',
     topic: 'Продукт',
-    layout: 'square',
     channelName: 'Продуктовый радар',
     channelMeta: '3 ч назад',
     channelAvatar: ASSETS.callNastya,
@@ -444,7 +438,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-w-3',
     mode: 'work',
     topic: 'Продукт',
-    layout: 'wide',
     channelName: 'Плюх · Внутри запуска',
     channelMeta: 'сегодня',
     channelAvatar: ASSETS.callLyudmila,
@@ -456,7 +449,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-w-4',
     mode: 'work',
     topic: 'Команда',
-    layout: 'square',
     channelName: 'Культура фокуса',
     channelMeta: 'вчера',
     channelAvatar: ASSETS.antonBelyaev,
@@ -468,7 +460,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-w-5',
     mode: 'work',
     topic: 'Дизайн',
-    layout: 'square',
     channelName: 'Интерфейсы будущего',
     channelMeta: 'вчера',
     channelAvatar: ASSETS.daria,
@@ -482,7 +473,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-h-1',
     mode: 'hobby',
     topic: 'Кино',
-    layout: 'square',
     channelName: 'Клуб медленного кино',
     channelMeta: '1 ч назад',
     channelAvatar: ASSETS.nastya,
@@ -494,7 +484,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-h-2',
     mode: 'hobby',
     topic: 'Интерьер',
-    layout: 'square',
     channelName: 'Керамика и свет',
     channelMeta: '3 ч назад',
     channelAvatar: ASSETS.evgenia,
@@ -506,7 +495,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-h-3',
     mode: 'hobby',
     topic: 'Путешествия',
-    layout: 'wide',
     channelName: 'Тропы и озёра',
     channelMeta: '5 ч назад',
     channelAvatar: ASSETS.artemPapilov,
@@ -518,7 +506,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-h-4',
     mode: 'hobby',
     topic: 'Интерьер',
-    layout: 'square',
     channelName: 'Дом и форма',
     channelMeta: 'вчера',
     channelAvatar: ASSETS.alexandra,
@@ -530,7 +517,6 @@ const FEED_POSTS: FeedPost[] = [
     id: 'fp-h-5',
     mode: 'hobby',
     topic: 'Путешествия',
-    layout: 'square',
     channelName: 'Уикенд налегке',
     channelMeta: 'вчера',
     channelAvatar: ASSETS.bella,
@@ -540,152 +526,310 @@ const FEED_POSTS: FeedPost[] = [
   },
 ];
 
-interface BentoCardItemProps {
-  post: FeedPost;
-  isSubscribed: boolean;
-  reaction?: string;
-  onToggleSubscribe: (id: string, e: React.MouseEvent) => void;
-  onOpenPost: (post: FeedPost) => void;
-  onOpenLightbox: (photos: string[], index: number) => void;
-  onContext: (post: FeedPost, point: ContextPoint) => void;
+const LIKE_REACTION = '❤️';
+const COMMENTS_KEY = 'most:feed-comments:v1';
+
+type CommentsByPost = Record<string, string[]>;
+
+function readComments(): CommentsByPost {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(COMMENTS_KEY) ?? '{}');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      return Object.fromEntries(
+        Object.entries(saved).filter(([, values]) =>
+          Array.isArray(values) && values.every((value) => typeof value === 'string')
+        )
+      );
+    }
+  } catch {
+    // The composer still works in memory when storage is unavailable.
+  }
+  return {};
 }
 
-const BentoCardItem: React.FC<BentoCardItemProps> = ({
-  post,
-  isSubscribed,
-  reaction,
-  onToggleSubscribe,
-  onOpenPost,
-  onOpenLightbox,
-  onContext,
-}) => {
-  const isWide = post.layout === 'wide';
-  const hasCarousel = post.slides.length > 1;
-  const { pressing, handlers } = useLongPress((pt) => onContext(post, pt));
-  const carouselItems = useMemo(
-    () =>
-      hasCarousel
-        ? post.slides.map((src, index) => ({
-            name: `${post.id}-${index}`,
-            src,
-          }))
-        : [],
-    [hasCarousel, post.id, post.slides]
+function buttonAnchor(button: HTMLButtonElement): ContextPoint {
+  const { left, width, bottom } = button.getBoundingClientRect();
+  return { x: left + width / 2, y: bottom };
+}
+
+function FeedAuthor({ post }: { post: FeedPublication }) {
+  return (
+    <header className="feed-author">
+      <img className="feed-author-avatar" src={post.channelAvatar} alt="" loading="lazy" />
+      <div className="feed-author-text">
+        <div className="feed-author-name">
+          <strong>{post.channelName}</strong>
+          <svg
+            className="feed-author-badge"
+            role="img"
+            aria-label="Подтверждённый канал"
+            width="15"
+            height="15"
+            viewBox="0 0 16 16"
+          >
+            <path
+              fill="currentColor"
+              d="M8 0.9 10.1 2.2l2.5.2 1 2.3 1.6 1.9-.5 2.4.3 2.5-2 1.4-1.3 2.1-2.5-.2L7 15.1l-1.9-1.6-2.4-.7-.5-2.5L.8 8.2l1-2.2.2-2.5 2.4-.9L6.2 1z"
+            />
+            <path d="m5 8 2 2 4-4" fill="none" stroke="#fff" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <span className="feed-author-meta">
+          {post.channelMeta} · {'community' in post ? post.community : post.topic}
+        </span>
+      </div>
+      <span className="feed-category">{post.topic}</span>
+    </header>
   );
+}
+
+interface FeedMediaProps {
+  post: FeedPublication;
+  onOpenLightbox: (photos: string[], index: number) => void;
+  onOpenPhoto?: () => void;
+  photoHandlers?: ReturnType<typeof useLongPress>['handlers'];
+}
+
+function FeedMedia({ post, onOpenLightbox, onOpenPhoto, photoHandlers }: FeedMediaProps) {
+  const title = post.title.replace(/\n/g, ' ');
+  const slides = 'slides' in post ? post.slides : undefined;
+  const carouselItems = useMemo(
+    () => slides?.map((src, index) => ({ name: `${post.id}-${index}`, src })),
+    [post.id, slides]
+  );
+
+  if ('before' in post) {
+    return (
+      <ImageCompare
+        before={post.before}
+        after={post.after}
+        beforeAlt={`${title} — До`}
+        afterAlt={`${title} — После`}
+        labels={['До', 'После']}
+        corner={20}
+        aspectRatio={16 / 10.5}
+      />
+    );
+  }
+
+  if (post.slides.length > 1) {
+    return (
+      <Carousel
+        items={carouselItems}
+        spread={132}
+        corner={20}
+        float={0}
+        ariaLabel={`${title} — карусель из ${post.slides.length} фото`}
+        onSelect={(index) => onOpenLightbox(post.slides, index)}
+      />
+    );
+  }
 
   return (
-    <article className="feed-bento-item">
-      <div className="feed-bento-author">
-        <div className="feed-bento-author-left">
-          <img
-            src={post.channelAvatar}
-            alt={post.channelName}
-            className="feed-bento-avatar"
-          />
-          <div className="feed-bento-author-text">
-            <span className="feed-bento-channel">{post.channelName}</span>
-            <span className="feed-bento-meta">{post.channelMeta}</span>
-          </div>
-        </div>
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.9 }}
-          className={`feed-sub-btn ${isSubscribed ? 'subscribed' : ''}`}
-          onClick={(e) => onToggleSubscribe(post.id, e)}
-          aria-label={
-            isSubscribed
-              ? `Отписаться от ${post.channelName}`
-              : `Подписаться на ${post.channelName}`
-          }
-          title={isSubscribed ? 'Вы подписаны' : 'Подписаться'}
-        >
-          {isSubscribed ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
-        </motion.button>
-      </div>
+    <motion.button
+      layoutId={`feed-photo-${post.id}`}
+      transition={IOS_SPRING}
+      type="button"
+      className="feed-media-photo"
+      aria-label={onOpenPhoto ? `Открыть публикацию: ${title}` : 'Открыть фотографию'}
+      onClick={onOpenPhoto ?? (() => onOpenLightbox(post.slides, 0))}
+      {...photoHandlers}
+    >
+      <img src={post.slides[0]} alt="" loading="lazy" draggable={false} />
+    </motion.button>
+  );
+}
 
-      {hasCarousel ? (
-        <div
-          className={`feed-carousel-card ${pressing ? 'is-pressing' : ''}`}
-          onContextMenu={handlers.onContextMenu}
-        >
-          {reaction && (
-            <motion.span
-              key={reaction}
-              className="feed-card-reaction-badge"
-              initial={{ scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={IOS_POPOVER_SPRING}
-            >
-              {reaction}
-            </motion.span>
-          )}
-          <div className="feed-carousel-stage">
-            <Carousel
-              items={carouselItems}
-              spread={132}
-              ariaLabel={`${post.title.replace(/\n/g, ' ')} — карусель из ${post.slides.length} фото`}
-              onSelect={(index) => onOpenLightbox(post.slides, index)}
-            />
-          </div>
+interface FeedCardProps {
+  post: FeedPublication;
+  reaction?: string;
+  localCommentCount: number;
+  onLike: () => void;
+  onOpenPost: () => void;
+  onOpenLightbox: FeedMediaProps['onOpenLightbox'];
+  onOpenComments: (write: boolean) => void;
+  onContext: (point: ContextPoint) => void;
+}
+
+function FeedCard({
+  post,
+  reaction,
+  localCommentCount,
+  onLike,
+  onOpenPost,
+  onOpenLightbox,
+  onOpenComments,
+  onContext,
+}: FeedCardProps) {
+  const { handlers } = useLongPress(onContext);
+  const featured = 'before' in post;
+  const liked = reaction === LIKE_REACTION;
+  const likes = (featured ? 2100 : 0) + Number(liked);
+  const comments = (featured ? 48 : 0) + localCommentCount;
+
+  return (
+    <article className="feed-post">
+      <FeedAuthor post={post} />
+      <div className="feed-media" onContextMenu={handlers.onContextMenu}>
+        <FeedMedia
+          post={post}
+          onOpenLightbox={onOpenLightbox}
+          onOpenPhoto={onOpenPost}
+          photoHandlers={handlers}
+        />
+        <svg className="feed-media-notch" width="56" height="8" viewBox="0 0 56 8" aria-hidden="true">
+          <path fill="currentColor" d="M0 0C13 0 14 8 28 8S43 0 56 0Z" />
+        </svg>
+        {reaction && !liked && <span className="feed-media-reaction">{reaction}</span>}
+      </div>
+      <button type="button" className="feed-post-copy" onClick={onOpenPost} {...handlers}>
+        <span className="feed-post-title">{post.title.replace(/\n/g, ' ')}</span>
+        <span className="feed-post-description">{post.body}</span>
+      </button>
+      <div className="feed-post-actions">
+        <div className="feed-post-stats">
           <button
             type="button"
-            className="feed-carousel-caption"
-            onClick={() => onOpenPost(post)}
-            {...handlers}
+            className={`feed-stat feed-like${liked ? ' is-liked' : ''}`}
+            aria-label={`Нравится: ${likes}`}
+            aria-pressed={liked}
+            onClick={onLike}
           >
-            <h3 className="feed-compare-title">{post.title.replace(/\n/g, ' ')}</h3>
-            <p className="feed-carousel-excerpt">{post.body}</p>
-            <span className="feed-carousel-meta-row">
-              <span>{post.slides.length} фото · листайте карточки</span>
-              <span className="feed-carousel-read-more">Открыть</span>
-            </span>
+            <TabFeedIcon size={16} style={liked ? { fill: 'currentColor' } : undefined} />
+            <span>{featured ? `${(likes / 1000).toFixed(1)}к` : likes}</span>
+          </button>
+          <button
+            type="button"
+            className="feed-stat"
+            aria-label={`Комментарии: ${comments}`}
+            aria-haspopup="dialog"
+            onClick={() => onOpenComments(false)}
+          >
+            <TabChatsIcon size={16} />
+            <span>{comments}</span>
           </button>
         </div>
-      ) : (
-        <motion.div
-          layoutId={`feed-card-${post.id}`}
-          transition={IOS_SPRING}
-          role="button"
-          tabIndex={0}
-          className={`feed-bento-card ${isWide ? 'wide' : 'square'} ${pressing ? 'is-pressing' : ''}`}
-          whileTap={{ scale: 0.96 }}
-          onClick={() => onOpenPost(post)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onOpenPost(post);
-            }
-          }}
-          {...handlers}
+        <button
+          type="button"
+          className="feed-quick-comment"
+          aria-label="Написать комментарий"
+          aria-haspopup="dialog"
+          onClick={() => onOpenComments(true)}
         >
-          <img
-            src={post.slides[0]}
-            alt={post.title}
-            className="feed-bento-img"
-            draggable={false}
-          />
-          <div className="feed-bento-scrim" />
-
-          {reaction && (
-            <motion.span
-              key={reaction}
-              className="feed-card-reaction-badge"
-              initial={{ scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={IOS_POPOVER_SPRING}
-            >
-              {reaction}
-            </motion.span>
-          )}
-
-          <div className={`feed-bento-overlay ${isWide ? 'wide' : 'square'}`}>
-            <h3 className="feed-bento-title">{post.title}</h3>
-          </div>
-        </motion.div>
-      )}
+          <TabChatsIcon size={16} />
+          <span>Написать комментарий...</span>
+        </button>
+        <button
+          type="button"
+          className="feed-more"
+          aria-label="Действия с публикацией"
+          onClick={(event) => onContext(buttonAnchor(event.currentTarget))}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <circle cx="8" cy="3.5" r="1" />
+            <circle cx="8" cy="8" r="1" />
+            <circle cx="8" cy="12.5" r="1" />
+          </svg>
+        </button>
+      </div>
     </article>
   );
-};
+}
+
+function FeedDialog({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('[data-feed-autofocus]')?.focus();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      className="feed-dialog"
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={(event) => { if (!event.currentTarget.open) onClose(); }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) ref.current?.close();
+      }}
+    >
+      <div className="feed-dialog-content">
+        <header className="feed-dialog-header">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="feed-more" aria-label="Закрыть" onClick={() => ref.current?.close()}>
+            <CloseIcon size={18} />
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function FeedComments({
+  post,
+  comments,
+  autoFocus,
+  onSend,
+  onClose,
+}: {
+  post: FeedPublication;
+  comments: string[];
+  autoFocus: boolean;
+  onSend: (text: string) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState('');
+
+  return (
+    <FeedDialog title="Комментарии" onClose={onClose}>
+      <p className="feed-dialog-subtitle">{post.title.replace(/\n/g, ' ')}</p>
+      <div className="feed-comment-history" aria-live="polite">
+        {comments.length > 0 ? (
+          <ul className="feed-comment-list" aria-label="Ваши комментарии">
+            {comments.map((comment, index) => <li key={index}>{comment}</li>)}
+          </ul>
+        ) : (
+          <p>Ваши комментарии появятся здесь.</p>
+        )}
+      </div>
+      <form
+        className="feed-comment-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const text = draft.trim();
+          if (!text) return;
+          onSend(text);
+          setDraft('');
+        }}
+      >
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          aria-label="Написать комментарий"
+          placeholder="Написать комментарий..."
+          maxLength={1000}
+          data-feed-autofocus={autoFocus || undefined}
+        />
+        <button type="submit" className="feed-comment-send" aria-label="Отправить" disabled={!draft.trim()}>
+          <SendIcon size={18} />
+        </button>
+      </form>
+    </FeedDialog>
+  );
+}
 
 export const FeedView: React.FC<FeedViewProps> = ({
   mode,
@@ -696,417 +840,265 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onSavePostNote,
   onNotify,
 }) => {
-  const [subscribedIds, setSubscribedIds] = useState<Record<string, boolean>>({});
+  const [subscribedChannels, setSubscribedChannels] = useState<Record<string, boolean>>({});
   const [reactions, setReactions] = useState<Record<string, string>>({});
-  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
+  const [comments, setComments] = useState(readComments);
+  const [expandedPost, setExpandedPost] = useState<FeedPublication | null>(null);
+  const [story, setStory] = useState<SwipePoll | null>(null);
+  const [commentPost, setCommentPost] = useState<{ post: FeedPublication; write: boolean } | null>(null);
   const [lightbox, setLightbox] = useState<{ photos: string[]; index: number } | null>(null);
-
-  const [ctxState, setCtxState] = useState<{
-    post: FeedPost;
-    point: ContextPoint;
-  } | null>(null);
-
-  const featuredCompare = FEATURED_COMPARE_BY_MODE[mode.id];
+  const [menu, setMenu] = useState<{ point: ContextPoint; post?: FeedPublication } | null>(null);
+  const [topic, setTopic] = useState('');
 
   useEffect(() => {
-    setExpandedPostId(null);
+    setExpandedPost(null);
+    setStory(null);
+    setCommentPost(null);
     setLightbox(null);
+    setMenu(null);
+    setTopic('');
   }, [mode.id]);
 
-  const expandedPost = useMemo(
-    () => FEED_POSTS.find((p) => p.id === expandedPostId) ?? null,
-    [expandedPostId]
-  );
-
-  const filteredPosts = useMemo(
-    () => FEED_POSTS.filter((p) => p.mode === mode.id),
-    [mode.id]
-  );
-
-  const bentoRows = useMemo(() => {
-    const rows: Array<
-      | { type: 'pair'; items: FeedPost[] }
-      | { type: 'wide'; item: FeedPost }
-    > = [];
-    let i = 0;
-    while (i < filteredPosts.length) {
-      const current = filteredPosts[i];
-      if (current.slides.length > 1 || current.layout === 'wide') {
-        rows.push({ type: 'wide', item: current });
-        i += 1;
-      } else {
-        const next = filteredPosts[i + 1];
-        if (next && next.slides.length <= 1 && next.layout === 'square') {
-          rows.push({ type: 'pair', items: [current, next] });
-          i += 2;
-        } else {
-          rows.push({ type: 'pair', items: [current] });
-          i += 1;
-        }
-      }
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COMMENTS_KEY, JSON.stringify(comments));
+    } catch {
+      // Comments are still available in this feed session.
     }
-    return rows;
-  }, [filteredPosts]);
+  }, [comments]);
 
-  const toggleSubscribe = (id: string, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    setSubscribedIds((prev) => {
-      const next = !prev[id];
-      const ch =
-        FEED_POSTS.find((p) => p.id === id)?.channelName ??
-        (featuredCompare.id === id ? featuredCompare.channelName : 'канал');
-      onNotify(next ? `Вы подписались на «${ch}»` : `Подписка на «${ch}» отключена`);
-      return { ...prev, [id]: next };
-    });
+  const featured = FEATURED_COMPARE_BY_MODE[mode.id];
+  const posts = FEED_POSTS.filter((post) => post.mode === mode.id);
+  const topics = [...new Set([featured.topic, ...posts.map((post) => post.topic)])];
+  const isVisible = (post: FeedPublication) => !topic || post.topic === topic;
+
+  const toggleSubscribe = ({ channelName }: FeedPublication) => {
+    const subscribed = !subscribedChannels[channelName];
+    setSubscribedChannels((prev) => ({ ...prev, [channelName]: subscribed }));
+    onNotify(subscribed ? `Вы подписались на «${channelName}»` : `Подписка на «${channelName}» отключена`);
   };
 
-  const renderCardBlock = (post: FeedPost) => (
-    <BentoCardItem
+  const toggleReaction = (id: string, emoji: string) => {
+    setReactions((prev) => ({ ...prev, [id]: prev[id] === emoji ? '' : emoji }));
+  };
+
+  const openLightbox = (photos: string[], index: number) => setLightbox({ photos, index });
+
+  const savePost = (post: FeedPublication) =>
+    onSavePostNote(post.title.replace(/\n/g, ' '), `${post.channelName}: ${post.body}`);
+
+  const renderCard = (post: FeedPublication) => (
+    <FeedCard
       key={post.id}
       post={post}
-      isSubscribed={Boolean(subscribedIds[post.id])}
       reaction={reactions[post.id]}
-      onToggleSubscribe={toggleSubscribe}
-      onOpenPost={(p) => setExpandedPostId(p.id)}
-      onOpenLightbox={(photos, index) => setLightbox({ photos, index })}
-      onContext={(p, point) => setCtxState({ post: p, point })}
+      localCommentCount={comments[post.id]?.length ?? 0}
+      onLike={() => toggleReaction(post.id, LIKE_REACTION)}
+      onOpenPost={() => setExpandedPost(post)}
+      onOpenLightbox={openLightbox}
+      onOpenComments={(write) => setCommentPost({ post, write })}
+      onContext={(point) => setMenu({ post, point })}
     />
   );
 
-  return (
-    <LayoutGroup id={`feed-bento-group-${mode.id}`}>
-      <div className="screen-column-root feed-screen">
-        {/* Clean Top Bar with Mode Trigger and Filter Button */}
-        <div className="chatlist-top feed-top">
-          <div className="chatlist-header feed-topbar">
-            <ModeHeaderTrigger
-              label={mode.label}
-              open={modeModalOpen}
-              showDot={false}
-              onClick={onOpenModeModal}
-            />
+  const menuPost = menu?.post;
+  const menuActions = menuPost
+    ? [
+        {
+          id: 'open',
+          label: 'Открыть на весь экран',
+          icon: <ExpandIcon size={17} />,
+          onSelect: () => setExpandedPost(menuPost),
+        },
+        {
+          id: 'sub',
+          label: subscribedChannels[menuPost.channelName] ? 'Отписаться от канала' : 'Подписаться на канал',
+          icon: subscribedChannels[menuPost.channelName] ? <CheckIcon size={17} /> : <PlusIcon size={17} />,
+          onSelect: () => toggleSubscribe(menuPost),
+        },
+        {
+          id: 'save',
+          label: 'В Заметки Агента Мост',
+          icon: <NoteIcon size={17} />,
+          onSelect: () => savePost(menuPost),
+        },
+      ]
+    : ['', ...topics].map((value) => ({
+        id: value || 'all',
+        label: value || 'Все темы',
+        icon: value === topic ? <CheckIcon size={17} /> : undefined,
+        onSelect: () => setTopic(value),
+      }));
 
+  return (
+    <LayoutGroup id={`feed-${mode.id}`}>
+      <div className="screen-column-root feed-screen">
+        <div className="chatlist-top feed-top">
+          <div className="chatlist-header">
+            <ModeHeaderTrigger label={mode.label} open={modeModalOpen} showDot={false} onClick={onOpenModeModal} />
             <button
               type="button"
-              className="feed-filter-btn"
-              aria-label="Фильтры"
+              className={`feed-filter-btn${topic ? ' is-filtered' : ''}`}
+              aria-label={topic ? `Фильтры: ${topic}` : 'Фильтры'}
+              aria-expanded={Boolean(menu && !menuPost)}
               title="Фильтры"
+              onClick={(event) => setMenu({ point: buttonAnchor(event.currentTarget) })}
             >
               <FilterSlidersIcon />
             </button>
           </div>
         </div>
 
-        {/* Scrollable Feed with AI Prompt Starter Cards & Mixed Bento/Carousel Grid */}
-        <div className="feed-view feed-bento-scroll">
+        <div className="feed-view">
+          <div className="feed-stories" role="group" aria-label="Истории сообществ">
+            <button type="button" className="feed-story feed-story-agent" onClick={(event) => onOpenAgentSection('chat', event)}>
+              <span className="feed-story-avatar">
+                <img src={ASSETS.agentMost} alt="" />
+                <span className="feed-story-add"><PlusIcon size={12} /></span>
+              </span>
+              <span>Агент Мост</span>
+            </button>
+            {STORY_ORDER.map((community) => (
+              <button
+                key={community.id}
+                type="button"
+                className="feed-story feed-story-cover"
+                aria-haspopup="dialog"
+                onClick={() => setStory(community)}
+              >
+                <img src={community.photo} alt="" draggable={false} />
+                <span>{community.community}</span>
+              </button>
+            ))}
+          </div>
+
           <div className="feed-top-banners" role="group" aria-label="Быстрые запросы для Агента Мост">
-            {FEED_AI_PROMPT_CARDS.map((card) => {
-              const StickerIcon = card.Sticker;
-              return (
-                <motion.button
-                  key={card.id}
-                  type="button"
-                  whileTap={{ scale: 0.97 }}
-                  className="feed-action-banner"
-                  onClick={() => onOpenAgentPrompt(card.prompt)}
-                  aria-label={`${card.title} — ${card.subtitle}`}
-                >
-                  <span className="feed-banner-head">
-                    <span className={`feed-banner-sticker ${card.stickerClass}`} aria-hidden="true">
-                      <StickerIcon />
-                    </span>
-                    <span className="feed-banner-prompt-cue" aria-hidden="true">
-                      <PromptArrowIcon />
-                    </span>
+            {FEED_AI_PROMPT_CARDS.map(({ id, Sticker, stickerClass, title, subtitle, prompt }) => (
+              <motion.button
+                key={id}
+                type="button"
+                whileTap={{ scale: 0.97 }}
+                className="feed-action-banner"
+                onClick={() => onOpenAgentPrompt(prompt)}
+              >
+                <span className="feed-banner-head">
+                  <span className={`feed-banner-sticker ${stickerClass}`} aria-hidden="true">
+                    <Sticker />
                   </span>
-                  <span className="feed-banner-text">
-                    <span className="feed-banner-title">{card.title}</span>
-                    <span className="feed-banner-sub">{card.subtitle}</span>
+                  <span className="feed-banner-prompt-cue" aria-hidden="true">
+                    <PromptArrowIcon />
                   </span>
-                </motion.button>
-              );
-            })}
+                </span>
+                <span className="feed-banner-text">
+                  <span className="feed-banner-title">{title}</span>
+                  <span className="feed-banner-sub">{subtitle}</span>
+                </span>
+              </motion.button>
+            ))}
           </div>
 
-          <div className="feed-bento-rows">
-            <article className="feed-bento-item">
-              <div className="feed-bento-author">
-                <div className="feed-bento-author-left">
-                  <img
-                    src={featuredCompare.channelAvatar}
-                    alt={featuredCompare.channelName}
-                    className="feed-bento-avatar"
-                  />
-                  <div className="feed-bento-author-text">
-                    <span className="feed-bento-channel">
-                      {featuredCompare.channelName}
-                    </span>
-                    <span className="feed-bento-meta">
-                      {featuredCompare.channelMeta}
-                    </span>
-                  </div>
-                </div>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.9 }}
-                  className={`feed-sub-btn ${
-                    subscribedIds[featuredCompare.id] ? 'subscribed' : ''
-                  }`}
-                  onClick={(e) => toggleSubscribe(featuredCompare.id, e)}
-                  aria-label={
-                    subscribedIds[featuredCompare.id]
-                      ? `Отписаться от ${featuredCompare.channelName}`
-                      : `Подписаться на ${featuredCompare.channelName}`
-                  }
-                  title={
-                    subscribedIds[featuredCompare.id]
-                      ? 'Вы подписаны'
-                      : 'Подписаться'
-                  }
-                >
-                  {subscribedIds[featuredCompare.id] ? (
-                    <CheckIcon size={16} />
-                  ) : (
-                    <PlusIcon size={16} />
-                  )}
-                </motion.button>
-              </div>
-
-              <div className="feed-compare-card">
-                <ImageCompare
-                  key={featuredCompare.id}
-                  before={featuredCompare.before}
-                  after={featuredCompare.after}
-                  beforeAlt={`${featuredCompare.title} — ${featuredCompare.labels[0]}`}
-                  afterAlt={`${featuredCompare.title} — ${featuredCompare.labels[1]}`}
-                  labels={featuredCompare.labels}
-                  corner={19}
-                  aspectRatio={16 / 10.5}
-                />
-                <div className="feed-compare-caption">
-                  <h3 className="feed-compare-title">{featuredCompare.title}</h3>
-                  <span className="feed-compare-hint">{featuredCompare.hint}</span>
-                </div>
-              </div>
-            </article>
-
-            <SwipeDeck title="Опросы от сообществ" cards={COMMUNITY_POLLS} storageKey="most:community-polls:v1" />
-
-            {bentoRows.map((row, idx) => {
-              if (row.type === 'pair') {
-                return (
-                  <div key={`pair-${idx}`} className="feed-bento-row-pair">
-                    {row.items.map(renderCardBlock)}
-                  </div>
-                );
-              }
-              return (
-                <div key={`wide-${row.item.id}`} className="feed-bento-row-wide">
-                  {renderCardBlock(row.item)}
-                </div>
-              );
-            })}
-          </div>
+          {isVisible(featured) && renderCard(featured)}
+          <SwipeDeck title="Опросы от сообществ" cards={COMMUNITY_POLLS} storageKey="most:community-polls:v1" />
+          {posts.filter(isVisible).map(renderCard)}
         </div>
 
-        {/* Shared-Element Fullscreen Post View (App Store / iOS Card Zoom + Dimming) */}
         <AnimatePresence>
           {expandedPost && (
             <motion.div
-              key="feed-post-scrim"
               className="feed-fullscreen-backdrop"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.22 }}
-              onClick={() => setExpandedPostId(null)}
+              onClick={() => setExpandedPost(null)}
             >
               <motion.article
-                layoutId={expandedPost.slides.length > 1 ? undefined : `feed-card-${expandedPost.id}`}
-                initial={expandedPost.slides.length > 1 ? { opacity: 0, scale: 0.94, y: 14 } : undefined}
-                animate={expandedPost.slides.length > 1 ? { opacity: 1, scale: 1, y: 0 } : undefined}
-                exit={expandedPost.slides.length > 1 ? { opacity: 0, scale: 0.95, y: 12 } : undefined}
-                transition={IOS_SPRING}
                 className="feed-fullscreen-card"
-                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-label={expandedPost.title.replace(/\n/g, ' ')}
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => { if (event.key === 'Escape') setExpandedPost(null); }}
+                initial={{ y: 12 }}
+                animate={{ y: 0 }}
+                exit={{ y: 12 }}
+                transition={IOS_SPRING}
               >
-                {expandedPost.slides.length > 1 ? (
-                  <div className="feed-fullscreen-carousel">
-                    <Carousel
-                      items={expandedPost.slides.map((src, idx) => ({
-                        name: `${expandedPost.id}-full-${idx}`,
-                        src,
-                      }))}
-                      spread={132}
-                      ariaLabel={`${expandedPost.title.replace(/\n/g, ' ')} — галерея`}
-                      onSelect={(index) =>
-                        setLightbox({ photos: expandedPost.slides, index })
-                      }
-                    />
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.9 }}
-                      className="feed-fullscreen-close"
-                      onClick={() => setExpandedPostId(null)}
-                      aria-label="Закрыть публикацию"
-                    >
-                      <CloseIcon size={18} style={{ color: '#ffffff' }} />
-                    </motion.button>
-                  </div>
-                ) : (
-                  <div
-                    className="feed-fullscreen-media"
-                    onClick={() => setLightbox({ photos: expandedPost.slides, index: 0 })}
+                <div className="feed-fullscreen-media">
+                  <FeedMedia post={expandedPost} onOpenLightbox={openLightbox} />
+                  <button
+                    type="button"
+                    className="feed-fullscreen-close"
+                    onClick={() => setExpandedPost(null)}
+                    aria-label="Закрыть публикацию"
+                    autoFocus
                   >
-                    <img
-                      src={expandedPost.slides[0]}
-                      alt={expandedPost.title}
-                      className="feed-bento-img"
-                      draggable={false}
-                    />
-                    <div className="feed-bento-scrim" />
-
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.9 }}
-                      className="feed-fullscreen-close"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setExpandedPostId(null);
-                      }}
-                      aria-label="Закрыть публикацию"
-                    >
-                      <CloseIcon size={18} style={{ color: '#ffffff' }} />
-                    </motion.button>
-                  </div>
-                )}
-
-                <motion.div
-                  className="feed-fullscreen-body"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ delay: 0.05, duration: 0.2 }}
-                >
-                  <div className="feed-fullscreen-channel-row">
-                    <div className="feed-bento-author-left">
-                      <img
-                        src={expandedPost.channelAvatar}
-                        alt={expandedPost.channelName}
-                        className="feed-bento-avatar"
-                        style={{ width: 32, height: 32 }}
-                      />
-                      <div className="feed-bento-author-text">
-                        <span className="feed-bento-channel" style={{ fontSize: 14 }}>
-                          {expandedPost.channelName}
-                        </span>
-                        <span className="feed-bento-meta" style={{ fontSize: 12 }}>
-                          {expandedPost.channelMeta}
-                        </span>
-                      </div>
-                    </div>
-
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.95 }}
-                      className={`pill-action-btn ${
-                        subscribedIds[expandedPost.id] ? 'subtle' : 'green'
-                      }`}
-                      onClick={() => toggleSubscribe(expandedPost.id)}
-                    >
-                      {subscribedIds[expandedPost.id] ? 'Вы подписаны' : 'Подписаться'}
-                    </motion.button>
-                  </div>
-
-                  <h2 className="feed-fullscreen-heading">
-                    {expandedPost.title.replace(/\n/g, ' ')}
-                  </h2>
+                    <CloseIcon size={18} />
+                  </button>
+                </div>
+                <div className="feed-fullscreen-body">
+                  <FeedAuthor post={expandedPost} />
+                  <h2 className="feed-fullscreen-heading">{expandedPost.title.replace(/\n/g, ' ')}</h2>
                   <p className="feed-fullscreen-text">{expandedPost.body}</p>
-
                   <div className="feed-fullscreen-actions">
-                    <motion.button
+                    <button type="button" className="pill-action-btn green" onClick={() => toggleSubscribe(expandedPost)}>
+                      {subscribedChannels[expandedPost.channelName] ? 'Вы подписаны' : 'Подписаться'}
+                    </button>
+                    <button
                       type="button"
-                      whileTap={{ scale: 0.95 }}
                       className="pill-action-btn subtle"
-                      onClick={() => {
-                        onSavePostNote(
-                          expandedPost.title.replace(/\n/g, ' '),
-                          `${expandedPost.channelName}: ${expandedPost.body}`
-                        );
-                        setExpandedPostId(null);
-                      }}
+                      onClick={() => { savePost(expandedPost); setExpandedPost(null); }}
                     >
                       Сохранить в Заметки
-                    </motion.button>
-                    <motion.button
+                    </button>
+                    <button
                       type="button"
-                      whileTap={{ scale: 0.95 }}
                       className="pill-action-btn subtle"
-                      onClick={(e) => {
-                        setExpandedPostId(null);
-                        onOpenAgentSection('chat', e);
-                      }}
+                      onClick={(event) => { setExpandedPost(null); onOpenAgentSection('chat', event); }}
                     >
                       Обсудить с Агентом
-                    </motion.button>
+                    </button>
                   </div>
-                </motion.div>
+                </div>
               </motion.article>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Long-press / Context Menu for Feed Posts */}
         <ContextMenuPopover
-          open={Boolean(ctxState)}
-          anchor={ctxState?.point ?? null}
-          title={ctxState?.post.channelName}
-          reactions={['❤️', '🔥', '✨', '👍', '😍', '🔖']}
-          activeReaction={ctxState ? reactions[ctxState.post.id] : undefined}
-          onSelectReaction={(emoji) => {
-            if (!ctxState) return;
-            setReactions((prev) => ({
-              ...prev,
-              [ctxState.post.id]: prev[ctxState.post.id] === emoji ? '' : emoji,
-            }));
-          }}
-          actions={
-            ctxState
-              ? [
-                  {
-                    id: 'open',
-                    label: 'Открыть на весь экран',
-                    icon: <ExpandIcon size={17} />,
-                    onSelect: () => setExpandedPostId(ctxState.post.id),
-                  },
-                  {
-                    id: 'sub',
-                    label: subscribedIds[ctxState.post.id] ? 'Отписаться от канала' : 'Подписаться на канал',
-                    icon: subscribedIds[ctxState.post.id] ? <CheckIcon size={17} /> : <PlusIcon size={17} />,
-                    onSelect: () => toggleSubscribe(ctxState.post.id),
-                  },
-                  {
-                    id: 'save',
-                    label: 'В Заметки Агента Мост',
-                    icon: <NoteIcon size={17} />,
-                    onSelect: () =>
-                      onSavePostNote(
-                        ctxState.post.title.replace(/\n/g, ' '),
-                        `${ctxState.post.channelName}: ${ctxState.post.body}`
-                      ),
-                  },
-                ]
-              : []
-          }
-          onClose={() => setCtxState(null)}
+          open={Boolean(menu)}
+          anchor={menu?.point ?? null}
+          title={menuPost?.channelName ?? 'Темы публикаций'}
+          reactions={menuPost ? [LIKE_REACTION, '🔥', '✨', '👍', '😍', '🔖'] : undefined}
+          activeReaction={menuPost ? reactions[menuPost.id] : undefined}
+          onSelectReaction={(emoji) => { if (menuPost) toggleReaction(menuPost.id, emoji); }}
+          actions={menuActions}
+          onClose={() => setMenu(null)}
         />
 
-        {lightbox && (
-          <PhotoViewer
-            photos={lightbox.photos}
-            initialIndex={lightbox.index}
-            onClose={() => setLightbox(null)}
+        {story && (
+          <FeedDialog title={story.community} onClose={() => setStory(null)}>
+            <img className="feed-story-hero" src={story.photo} alt="" />
+            <h3 className="feed-story-heading">{story.question}</h3>
+            <p className="feed-dialog-subtitle">{story.description}</p>
+          </FeedDialog>
+        )}
+
+        {commentPost && (
+          <FeedComments
+            key={commentPost.post.id}
+            post={commentPost.post}
+            comments={comments[commentPost.post.id] ?? []}
+            autoFocus={commentPost.write}
+            onSend={(text) => {
+              const { id } = commentPost.post;
+              setComments((prev) => ({ ...prev, [id]: [...(prev[id] ?? []), text] }));
+            }}
+            onClose={() => setCommentPost(null)}
           />
+        )}
+
+        {lightbox && (
+          <PhotoViewer photos={lightbox.photos} initialIndex={lightbox.index} onClose={() => setLightbox(null)} />
         )}
       </div>
     </LayoutGroup>
