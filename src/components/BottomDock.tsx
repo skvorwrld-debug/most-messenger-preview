@@ -16,6 +16,7 @@ const tabs = [
 ] as const;
 
 const dockSpring = { type: 'spring', stiffness: 380, damping: 28, mass: 0.75 } as const;
+const iconSpring = { type: 'spring', stiffness: 420, damping: 26 } as const;
 
 function wavePath(width: number, cx: number) {
   const radius = Math.min(56, width / (tabs.length * 2) - 4);
@@ -53,7 +54,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({ bottomTab, unreadCount, 
     }
   }, [activeCenter, center, reducedMotion]);
 
-  const liftTransition = reducedMotion ? { duration: 0 } : dockSpring;
+  const iconTransition = reducedMotion ? { duration: 0 } : iconSpring;
 
   return (
     <nav ref={dockRef} className="bottom-dock" aria-label="Основная навигация">
@@ -79,29 +80,36 @@ export const BottomDock: React.FC<BottomDockProps> = ({ bottomTab, unreadCount, 
             onClick={() => onSelectBottomTab(id)}
           >
             <motion.span
-              className="dock-icon-circle"
+              className="dock-icon"
               aria-hidden="true"
               initial={false}
-              animate={{ y: active ? -14 : 4, scale: active && !reducedMotion ? [1, 1.08, 1] : 1 }}
-              transition={{ y: liftTransition, scale: { duration: reducedMotion ? 0 : 0.32 } }}
+              animate={{ y: active ? -8 : 16 }}
+              transition={iconTransition}
             >
               <motion.span
-                className="dock-icon"
+                className="dock-icon-glyph"
                 initial={false}
-                animate={{ rotate: active && !reducedMotion ? [-6, 4, 0] : 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.34, ease: 'easeOut' }}
+                animate={{ scale: active ? 1.32 : 1, rotate: active && !reducedMotion ? [-6, 3, 0] : 0 }}
+                transition={{ scale: iconTransition, rotate: { duration: reducedMotion ? 0 : 0.34, ease: 'easeOut' } }}
               >
                 <Icon size={24} strokeWidth={active ? 2.6 : 2.2} />
               </motion.span>
               {showUnread && (
-                <span className="dock-unread-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                <motion.span
+                  className="dock-unread-badge"
+                  initial={false}
+                  animate={{ x: active ? 4 : 0, y: active ? -4 : 0 }}
+                  transition={iconTransition}
+                >
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </motion.span>
               )}
             </motion.span>
             <motion.span
               className="dock-label"
               initial={false}
-              animate={{ y: active ? -8 : 4 }}
-              transition={liftTransition}
+              animate={{ y: active ? -18 : 4 }}
+              transition={iconTransition}
             >
               {label}
             </motion.span>
