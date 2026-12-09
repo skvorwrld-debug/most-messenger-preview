@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LayoutGroup, motion } from 'framer-motion';
-import { ASSETS } from '../data/assets';
 import { CALENDAR_DAYS, MODES } from '../data/mockData';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem } from '../types';
 import {
+  AgentIcon,
   BriefcaseIcon,
   CalendarIcon,
   ChevronLeftIcon,
@@ -150,7 +150,7 @@ export const ModeModal: React.FC<ModeModalProps> = ({
                         lineHeight: 1,
                       }}
                     >
-                      ×
+                      <CloseIcon size={14} />
                     </button>
                   )}
                 </span>
@@ -281,7 +281,7 @@ const MENU_ITEMS: { id: AgentSection; label: string; desc: string; icon: React.R
     id: 'chat',
     label: 'Чат',
     desc: 'Диалог с ИИ-ассистентом Мост',
-    icon: <img src={ASSETS.icons.agentLogo} alt="" className="icon-20 svg-adapt" />,
+    icon: <AgentIcon size={20} />,
   },
   {
     id: 'plans',

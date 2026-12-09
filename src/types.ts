@@ -167,7 +167,6 @@ export interface NoteItem {
 export interface AppModeConfig {
   id: AppModeId;
   label: string;
-  icon: string;
   folders: string[];
   profileName: string;
   contactLabel: string;

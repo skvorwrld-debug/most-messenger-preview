@@ -3,15 +3,18 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { ASSETS, assetUrl } from '../data/assets';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem, PlanTask } from '../types';
 import {
+  AgentIcon,
+  ArrowUpRightIcon,
+  ChatBubbleIcon,
   CheckIcon,
   CloseIcon,
   ExpandIcon,
   FilterSlidersIcon,
+  HeartIcon,
+  MoreHorizontalIcon,
   NoteIcon,
   PlusIcon,
   SendIcon,
-  TabChatsIcon,
-  TabFeedIcon,
   TactileActionButton,
 } from './Icons';
 import { Carousel } from './Carousel';
@@ -105,165 +108,11 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
   },
 };
 
-const NotesBookmarkSticker: React.FC = () => (
-  <svg viewBox="0 0 54 54" fill="none" aria-hidden="true">
-    {/* Crisp 1px outer die-cut hairline border for flat separation */}
-    <path
-      d="M11 11.5C11 8.46 13.46 6 16.5 6H34.5C37.54 6 40 8.46 40 11.5V35.2L31.2 44H16.5C13.46 44 11 41.54 11 38.5V11.5Z"
-      fill="none"
-      stroke="var(--border-flat)"
-      strokeWidth="7.4"
-      strokeLinejoin="round"
-    />
-    {/* Thick 2.5px die-cut white sticker silhouette */}
-    <path
-      d="M11 11.5C11 8.46 13.46 6 16.5 6H34.5C37.54 6 40 8.46 40 11.5V35.2L31.2 44H16.5C13.46 44 11 41.54 11 38.5V11.5Z"
-      fill="#FFF4B8"
-      stroke="#FFFFFF"
-      strokeWidth="5"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M11 11.5C11 8.46 13.46 6 16.5 6H34.5C37.54 6 40 8.46 40 11.5V35.2L31.2 44H16.5C13.46 44 11 41.54 11 38.5V11.5Z"
-      fill="#FFF2A8"
-      stroke="#E5B946"
-      strokeWidth="1.3"
-      strokeLinejoin="round"
-    />
-    {/* Coral bookmark ribbon peeking at top */}
-    <path
-      d="M27.5 6H34.5V17.5L31 15L27.5 17.5V6Z"
-      fill="#FF7AA8"
-      stroke="#FFFFFF"
-      strokeWidth="2.5"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M27.5 6H34.5V17.5L31 15L27.5 17.5V6Z"
-      fill="#FF7AA8"
-    />
-    {/* Curled note corner */}
-    <path
-      d="M31.2 44V37.6C31.2 36.27 32.27 35.2 33.6 35.2H40L31.2 44Z"
-      fill="#F7D560"
-      stroke="#E5B946"
-      strokeWidth="1.2"
-      strokeLinejoin="round"
-    />
-    {/* Note doodle lines */}
-    <path
-      d="M16.5 23.5H29M16.5 28.5H26.5M16.5 33.5H23"
-      stroke="#7C5C20"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    {/* Glossy yellow 4-point sparkle die-cut badge */}
-    <path
-      d="M42.5 16.5C43.2 20.1 45.4 22.3 49 23C45.4 23.7 43.2 25.9 42.5 29.5C41.8 25.9 39.6 23.7 36 23C39.6 22.3 41.8 20.1 42.5 16.5Z"
-      fill="none"
-      stroke="var(--border-flat)"
-      strokeWidth="6.4"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M42.5 16.5C43.2 20.1 45.4 22.3 49 23C45.4 23.7 43.2 25.9 42.5 29.5C41.8 25.9 39.6 23.7 36 23C39.6 22.3 41.8 20.1 42.5 16.5Z"
-      fill="#FFE600"
-      stroke="#FFFFFF"
-      strokeWidth="4"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M42.5 16.5C43.2 20.1 45.4 22.3 49 23C45.4 23.7 43.2 25.9 42.5 29.5C41.8 25.9 39.6 23.7 36 23C39.6 22.3 41.8 20.1 42.5 16.5Z"
-      fill="#FFE600"
-    />
-  </svg>
-);
-
-const DigestSparkSticker: React.FC = () => (
-  <svg viewBox="0 0 58 52" fill="none" aria-hidden="true">
-    {/* Crisp 1px outer die-cut hairline border for flat separation */}
-    <rect
-      x="7"
-      y="12"
-      width="36"
-      height="28"
-      rx="14"
-      fill="none"
-      stroke="var(--border-flat)"
-      strokeWidth="7.4"
-    />
-    {/* Emerald AI pill cloud with thick die-cut white border */}
-    <rect
-      x="7"
-      y="12"
-      width="36"
-      height="28"
-      rx="14"
-      fill="#19B266"
-      stroke="#FFFFFF"
-      strokeWidth="5"
-    />
-    <rect
-      x="7"
-      y="12"
-      width="36"
-      height="28"
-      rx="14"
-      fill="#19B266"
-      stroke="#139454"
-      strokeWidth="1.2"
-    />
-    {/* Cute peeking cartoon eyes */}
-    <ellipse cx="19.5" cy="25.5" rx="5.2" ry="6.8" fill="#FFFDF7" />
-    <ellipse cx="30.5" cy="25.5" rx="5.2" ry="6.8" fill="#FFFDF7" />
-    <circle cx="20.7" cy="26.2" r="2.6" fill="#231F20" />
-    <circle cx="31.7" cy="26.2" r="2.6" fill="#231F20" />
-    <circle cx="19.8" cy="24.8" r="0.95" fill="#FFFFFF" />
-    <circle cx="30.8" cy="24.8" r="0.95" fill="#FFFFFF" />
-    {/* Yellow lightning / AI spark sticker overlapping top-right */}
-    <path
-      d="M45 4.5L38.2 16.2H44L41.8 25.5L51.2 13.5H45.2L47.6 4.5H45Z"
-      fill="none"
-      stroke="var(--border-flat)"
-      strokeWidth="6.8"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M45 4.5L38.2 16.2H44L41.8 25.5L51.2 13.5H45.2L47.6 4.5H45Z"
-      fill="#FFE600"
-      stroke="#FFFFFF"
-      strokeWidth="4.5"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M45 4.5L38.2 16.2H44L41.8 25.5L51.2 13.5H45.2L47.6 4.5H45Z"
-      fill="#FFE600"
-    />
-  </svg>
-);
-
-const PromptArrowIcon: React.FC = () => (
-  <svg
-    width={14}
-    height={14}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.75}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M4.5 11.5L11.5 4.5" />
-    <path d="M6 4.5H11.5V10" />
-  </svg>
-);
-
 const FEED_AI_PROMPT_CARDS = [
   {
     id: 'chats-summary',
     stickerClass: 'notes',
-    Sticker: NotesBookmarkSticker,
+    Icon: NoteIcon,
     title: 'Собери главное из чатов',
     subtitle: 'Сводка непрочитанного',
     prompt: 'Собери краткую сводку самого важного из моих чатов за сегодня',
@@ -271,7 +120,7 @@ const FEED_AI_PROMPT_CARDS = [
   {
     id: 'feed-ideas',
     stickerClass: 'digest',
-    Sticker: DigestSparkSticker,
+    Icon: AgentIcon,
     title: 'Найди идеи по подборке',
     subtitle: 'Разбор постов ленты',
     prompt: 'Подбери лучшие идеи и советы на основе свежих постов из моей ленты',
@@ -662,7 +511,7 @@ function FeedCard({
             aria-pressed={liked}
             onClick={onLike}
           >
-            <TabFeedIcon size={16} style={liked ? { fill: 'currentColor' } : undefined} />
+            <HeartIcon size={16} style={liked ? { fill: 'currentColor' } : undefined} />
             <span>{featured ? `${(likes / 1000).toFixed(1)}к` : likes}</span>
           </button>
           <button
@@ -672,7 +521,7 @@ function FeedCard({
             aria-haspopup="dialog"
             onClick={() => onOpenComments(false)}
           >
-            <TabChatsIcon size={16} />
+            <ChatBubbleIcon size={16} />
             <span>{comments}</span>
           </button>
         </div>
@@ -683,7 +532,7 @@ function FeedCard({
           aria-haspopup="dialog"
           onClick={() => onOpenComments(true)}
         >
-          <TabChatsIcon size={16} />
+          <ChatBubbleIcon size={16} />
           <span>Написать комментарий...</span>
         </button>
         <button
@@ -692,11 +541,7 @@ function FeedCard({
           aria-label="Действия с публикацией"
           onClick={(event) => onContext(buttonAnchor(event.currentTarget))}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <circle cx="8" cy="3.5" r="1" />
-            <circle cx="8" cy="8" r="1" />
-            <circle cx="8" cy="12.5" r="1" />
-          </svg>
+          <MoreHorizontalIcon size={18} className="vertical-dots" />
         </button>
       </div>
     </article>
@@ -905,7 +750,6 @@ export const FeedView: React.FC<FeedViewProps> = ({
             <ModeHeaderTrigger label={mode.label} open={modeModalOpen} showDot={false} onClick={onOpenModeModal} />
             <TactileActionButton
               icon={FilterSlidersIcon}
-              watermark="FILTER"
               accent="indigo"
               className={topic ? 'is-filtered' : undefined}
               aria-label={topic ? `Фильтры: ${topic}` : 'Фильтры'}
@@ -919,8 +763,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
         <div className="feed-view">
           <div className="feed-stories" role="group" aria-label="Истории сообществ">
             <button type="button" className="feed-story feed-story-agent" onClick={(event) => onOpenAgentSection('chat', event)}>
-              <span className="feed-story-avatar">
-                <img src={ASSETS.agentMost} alt="" />
+              <span className="feed-story-avatar feed-story-avatar--agent">
+                <AgentIcon size={26} />
                 <span className="feed-story-add"><PlusIcon size={12} /></span>
               </span>
               <span>Агент Мост</span>
@@ -940,7 +784,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
           </div>
 
           <div className="feed-top-banners" role="group" aria-label="Быстрые запросы для Агента Мост">
-            {FEED_AI_PROMPT_CARDS.map(({ id, Sticker, stickerClass, title, subtitle, prompt }) => (
+            {FEED_AI_PROMPT_CARDS.map(({ id, Icon, stickerClass, title, subtitle, prompt }) => (
               <motion.button
                 key={id}
                 type="button"
@@ -950,10 +794,10 @@ export const FeedView: React.FC<FeedViewProps> = ({
               >
                 <span className="feed-banner-head">
                   <span className={`feed-banner-sticker ${stickerClass}`} aria-hidden="true">
-                    <Sticker />
+                    <Icon size={30} />
                   </span>
                   <span className="feed-banner-prompt-cue" aria-hidden="true">
-                    <PromptArrowIcon />
+                    <ArrowUpRightIcon size={15} />
                   </span>
                 </span>
                 <span className="feed-banner-text">
@@ -992,18 +836,20 @@ export const FeedView: React.FC<FeedViewProps> = ({
               >
                 <div className="feed-fullscreen-media">
                   <FeedMedia post={expandedPost} onOpenLightbox={openLightbox} />
-                  <button
-                    type="button"
-                    className="feed-fullscreen-close"
-                    onClick={() => setExpandedPost(null)}
-                    aria-label="Закрыть публикацию"
-                    autoFocus
-                  >
-                    <CloseIcon size={18} />
-                  </button>
                 </div>
                 <div className="feed-fullscreen-body">
-                  <FeedAuthor post={expandedPost} />
+                  <div className="feed-fullscreen-header">
+                    <FeedAuthor post={expandedPost} />
+                    <button
+                      type="button"
+                      className="feed-fullscreen-close"
+                      onClick={() => setExpandedPost(null)}
+                      aria-label="Закрыть публикацию"
+                      autoFocus
+                    >
+                      <CloseIcon size={18} />
+                    </button>
+                  </div>
                   <h2 className="feed-fullscreen-heading">{expandedPost.title.replace(/\n/g, ' ')}</h2>
                   <p className="feed-fullscreen-text">{expandedPost.body}</p>
                   <div className="feed-fullscreen-actions">

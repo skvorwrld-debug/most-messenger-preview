@@ -55,36 +55,18 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({ children, callActive =
               <div className="iphone-statusbar-right">
                 {/* Cellular Signal */}
                 <svg width="17" height="11" viewBox="0 0 17 11" fill="none">
-                  <rect x="0.5" y="7" width="2.8" height="3.5" rx="1" fill="currentColor" />
-                  <rect x="4.6" y="5.2" width="2.8" height="5.3" rx="1" fill="currentColor" />
-                  <rect x="8.7" y="3" width="2.8" height="7.5" rx="1" fill="currentColor" />
-                  <rect x="12.8" y="0.8" width="2.8" height="9.7" rx="1" fill="currentColor" />
+                  <path d="M2 9.5V8m4 1.5V6m4 3.5V4m4 5.5V2" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
                 </svg>
                 {/* Wi-Fi */}
                 <svg width="15" height="11" viewBox="0 0 15 11" fill="none">
-                  <path
-                    d="M7.5 2.1C9.9 2.1 12.1 3 13.7 4.5a.45.45 0 0 1 0 .64l-.9.9a.45.45 0 0 1-.63 0A6.8 6.8 0 0 0 7.5 4.2c-1.8 0-3.5.7-4.7 1.84a.45.45 0 0 1-.63 0l-.9-.9a.45.45 0 0 1 0-.64C2.9 3 5.1 2.1 7.5 2.1Zm0 3.5c1.4 0 2.7.54 3.66 1.44a.45.45 0 0 1 0 .64l-.9.9a.45.45 0 0 1-.63 0 3.1 3.1 0 0 0-4.26 0 .45.45 0 0 1-.63 0l-.9-.9a.45.45 0 0 1 0-.64A5.3 5.3 0 0 1 7.5 5.6Zm0 3.35a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"
-                    fill="currentColor"
-                  />
+                  <path d="M1.3 4a9.5 9.5 0 0 1 12.4 0M3.8 6.3a5.8 5.8 0 0 1 7.4 0" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                  <circle cx="7.5" cy="8.9" r="1.2" fill="currentColor" />
                 </svg>
                 {/* Battery */}
                 <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
-                  <rect
-                    x="0.75"
-                    y="1"
-                    width="21"
-                    height="10"
-                    rx="3.2"
-                    stroke="currentColor"
-                    strokeOpacity="0.4"
-                    strokeWidth="1.2"
-                  />
-                  <rect x="2.4" y="2.6" width="16.8" height="6.8" rx="1.8" fill="currentColor" />
-                  <path
-                    d="M23 4.2v3.6a1.6 1.6 0 0 0 1.3-1.56v-.48A1.6 1.6 0 0 0 23 4.2Z"
-                    fill="currentColor"
-                    fillOpacity="0.45"
-                  />
+                  <rect x="1" y="1.5" width="20" height="9" rx="3" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.4" />
+                  <rect x="3.2" y="3.7" width="14.7" height="4.6" rx="1.2" fill="currentColor" />
+                  <path d="M23.4 5v2" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               </div>
             </div>

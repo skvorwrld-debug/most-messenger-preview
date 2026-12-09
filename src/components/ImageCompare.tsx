@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CompareIcon } from './Icons';
 
 export interface ImageCompareProps {
   before: string;
@@ -490,12 +491,9 @@ export const ImageCompare: React.FC<ImageCompareProps> = ({
         </svg>
       )}
 
-      {/* Tactile Pill Handle */}
+      {/* Visual drag handle */}
       <div ref={handleRef} className="cmp-handle" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m9 7-5 5 5 5" />
-          <path d="m15 7 5 5-5 5" />
-        </svg>
+        <CompareIcon size={20} />
       </div>
     </div>
   );

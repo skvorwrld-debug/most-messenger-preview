@@ -1,9 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { ASSETS } from '../data/assets';
 import { CALENDAR_DAYS } from '../data/mockData';
 import { AgentSection, PlanTask } from '../types';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, MenuIcon, PlusIcon, TactileActionButton } from './Icons';
+import {
+  AgentIcon,
+  CakeIcon,
+  CalendarIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  DumbbellIcon,
+  MedicalIcon,
+  MenuIcon,
+  PlusIcon,
+  SparkIcon,
+  TactileActionButton,
+} from './Icons';
 import { BottomSheet } from './MotionPrimitives';
 
 interface PlansViewProps {
@@ -36,10 +48,10 @@ const DEMO_NOW = { day: '09', hour: 13, minute: 7 };
 const DEMO_NOW_LABEL = `${DEMO_NOW.hour}:${String(DEMO_NOW.minute).padStart(2, '0')}`;
 const WEDDING_TASK_ID = 'wedding-autopilot-task';
 const TEMPLATES = [
-  { title: 'День рождения', icon: '🎂', color: 'pink', hour: 10 },
-  { title: 'Запись к врачу', icon: '🩺', color: 'blue', hour: 15 },
-  { title: 'Не забыть', icon: '🗓️', color: 'yellow', hour: 12 },
-  { title: 'Тренировка', icon: '💪', color: 'mint', hour: 18 },
+  { title: 'День рождения', Icon: CakeIcon, color: 'pink', hour: 10 },
+  { title: 'Запись к врачу', Icon: MedicalIcon, color: 'blue', hour: 15 },
+  { title: 'Не забыть', Icon: CalendarIcon, color: 'yellow', hour: 12 },
+  { title: 'Тренировка', Icon: DumbbellIcon, color: 'mint', hour: 18 },
 ];
 
 function getWeekStart(day: number) {
@@ -106,7 +118,7 @@ export const PlansView: React.FC<PlansViewProps> = ({
             <ChevronLeftIcon size={20} />
           </button>
           <div className="detail-header-center">
-            <img src={ASSETS.icons.agentLogo} alt="" className="icon-24 svg-adapt" />
+            <AgentIcon size={24} />
             <div className="detail-title-group">
               <span className="detail-title">Агент Мост</span>
               {modeLabel && <span className="detail-subtitle">Контекст: {modeLabel}</span>}
@@ -208,7 +220,7 @@ export const PlansView: React.FC<PlansViewProps> = ({
                   className={`plans-template plans-template--${template.color}`}
                   onClick={() => onAddTask(selectedDay, template.title, template.hour)}
                 >
-                  <span className="plans-template-icon" aria-hidden="true">{template.icon}</span>
+                  <template.Icon size={22} />
                   <span>
                     <strong>{template.title}</strong>
                     <span className="plans-template-time">{template.hour}:00–{template.hour + 1}:00</span>
@@ -254,7 +266,7 @@ export const PlansView: React.FC<PlansViewProps> = ({
                       <span className="plans-event-title">{task.title}</span>
                       <span className="plans-event-time">{task.timeLabel}</span>
                       {task.id === WEDDING_TASK_ID && (
-                        <span className="plans-agent-badge">✨ Создано Агентом Мост</span>
+                        <span className="plans-agent-badge"><SparkIcon size={12} /> Создано Агентом Мост</span>
                       )}
                     </button>
                   );
@@ -267,7 +279,7 @@ export const PlansView: React.FC<PlansViewProps> = ({
 
       <TactileActionButton
         icon={PlusIcon}
-        watermark="PLAN"
+        accent="emerald"
         className="plans-add-fab"
         onClick={() => setCreating(true)}
         aria-label="Добавить задачу"

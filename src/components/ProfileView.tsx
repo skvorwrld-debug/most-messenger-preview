@@ -5,16 +5,29 @@ import { MOOD_OPTIONS } from '../data/mockData';
 import { AppModeConfig } from '../types';
 import { PhotoViewer } from './ChatView';
 import {
+  AgentIcon,
   BellIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  CocktailIcon,
+  CoffeeIcon,
   CopyIcon,
+  DesignIcon,
+  FilmIcon,
+  FlameIcon,
   FolderIcon,
+  HeadphonesIcon,
   IdBadgeIcon,
+  LaptopIcon,
   LockIcon,
   MoreHorizontalIcon,
+  MusicIcon,
+  PawIcon,
+  PlaneIcon,
   ShareIcon,
   SlidersIcon,
+  SparkIcon,
+  SunIcon,
   TactileActionButton,
   ThemeIcon,
   UsersIcon,
@@ -45,18 +58,32 @@ interface ProfileViewProps {
 type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | null;
 
 const PROFILE_STICKERS = [
-  { id: 'chili', label: 'Перец и пламя' },
-  { id: 'spark', label: 'Бомбочка с искрой' },
-  { id: 'cocktail', label: 'Рука с коктейлем' },
-  { id: 'design', label: 'Цветные блоки' },
+  { id: 'chili', label: 'Пламя', Icon: FlameIcon },
+  { id: 'spark', label: 'Искра', Icon: SparkIcon },
+  { id: 'cocktail', label: 'Коктейль', Icon: CocktailIcon },
+  { id: 'design', label: 'Цветные блоки', Icon: DesignIcon },
 ] as const;
 
 const PROFILE_INTERESTS = [
-  { color: 'lilac', icon: '✦', label: '24' },
-  { color: 'amber', icon: '🐾', label: 'Люблю собак' },
-  { color: 'blue', icon: '❖', label: 'Дизайн' },
-  { color: 'pink', icon: '♪', label: 'Музыка' },
+  { color: 'lilac', Icon: SparkIcon, label: '24' },
+  { color: 'amber', Icon: PawIcon, label: 'Люблю собак' },
+  { color: 'blue', Icon: DesignIcon, label: 'Дизайн' },
+  { color: 'pink', Icon: MusicIcon, label: 'Музыка' },
 ] as const;
+
+const MOOD_ICONS: Record<string, typeof SunIcon> = {
+  '🌴': SunIcon,
+  '💻': LaptopIcon,
+  '🎬': FilmIcon,
+  '☕️': CoffeeIcon,
+  '✈️': PlaneIcon,
+  '🎧': HeadphonesIcon,
+};
+
+const MoodIcon: React.FC<{ emoji: string }> = ({ emoji }) => {
+  const Icon = MOOD_ICONS[emoji] ?? SunIcon;
+  return <Icon size={18} />;
+};
 
 const PROFILE_MEMORIES = [
   { src: ASSETS.feedCoffee, label: 'Кофе' },
@@ -115,7 +142,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             <TactileActionButton
               icon={MoreHorizontalIcon}
-              watermark="MENU"
               accent="indigo"
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -138,7 +164,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <img src={ASSETS.profileAvatar} alt="" />
             </motion.div>
 
-            {PROFILE_STICKERS.map(({ id, label }) => (
+            {PROFILE_STICKERS.map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -152,7 +178,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     { duration: 0.42, times: [0, 0.2, 0.52, 1] },
                   );
                 }}
-              />
+              >
+                <Icon size={38} />
+              </button>
             ))}
           </div>
         </div>
@@ -170,9 +198,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <p className="profile-stats">345 контактов · 28 общих чатов</p>
           <p className="profile-bio">Дизайн интерфейсов · Путешествия и кино</p>
           <ul className="profile-interests" aria-label="Интересы">
-            {PROFILE_INTERESTS.map(({ color, icon, label }) => (
+            {PROFILE_INTERESTS.map(({ color, Icon, label }) => (
               <li key={color} className={`profile-interest profile-interest--${color}`}>
-                <span aria-hidden="true">{icon}</span>{label}
+                <Icon size={14} />{label}
               </li>
             ))}
           </ul>
@@ -207,7 +235,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               aria-controls={moodOptionsId}
               onClick={() => setMoodOpen((open) => !open)}
             >
-              <span className="settings-icon" aria-hidden="true">{mood.emoji}</span>
+              <span className="settings-icon"><MoodIcon emoji={mood.emoji} /></span>
               <span className="settings-label">
                 Статус в Мосте
                 <span className="profile-status-value">{mood.text}</span>
@@ -228,7 +256,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     onNotify(`Статус обновлён: ${option.emoji} ${option.text}`);
                   }}
                 >
-                  <span aria-hidden="true">{option.emoji}</span> {option.text}
+                  <MoodIcon emoji={option.emoji} /> {option.text}
                 </button>
               ))}
             </div>
@@ -241,7 +269,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               aria-haspopup="dialog"
             >
               <span className="settings-icon">
-                <img className="profile-agent-icon" src={ASSETS.icons.agentLogo} alt="" />
+                <AgentIcon />
               </span>
               <span className="settings-label">Агент Мост</span>
               <ChevronRightIcon size={16} className="settings-chevron" />

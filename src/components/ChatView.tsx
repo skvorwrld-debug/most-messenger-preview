@@ -8,12 +8,14 @@ import { Avatar } from './Avatar';
 import { Carousel } from './Carousel';
 import { WeddingAutopilotCard } from './WeddingAutopilotCard';
 import {
+  AgentIcon,
   BellIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
   CopyIcon,
+  FlameIcon,
   FolderIcon,
   ImageIcon,
   MenuIcon,
@@ -24,6 +26,7 @@ import {
   ReplyIcon,
   SearchIcon,
   SendIcon,
+  SnowflakeIcon,
   SparkIcon as MenuSparkIcon,
   StarIcon,
   VideoIcon as MenuVideoIcon,
@@ -332,12 +335,7 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
       {showSenderName && (
         <div className="msg-sender-row">
           {msg.isAgent && (
-            <img
-              src={ASSETS.icons.agentLogo}
-              alt=""
-              style={{ width: 15, height: 15 }}
-              className="svg-adapt"
-            />
+            <AgentIcon size={15} />
           )}
           <span className={`msg-sender-name ${msg.isAgent ? 'agent' : ''}`}>
             {msg.sender}
@@ -564,7 +562,8 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
                         onSelectMeetingSlot(msg.id, slot);
                       }}
                     >
-                      {isPicked ? `✓ ${slot}` : slot}
+                      {isPicked && <CheckIcon size={13} />}
+                      {slot}
                     </motion.button>
                   );
                 })}
@@ -999,7 +998,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
           {isAgent ? (
             <div className="detail-header-center">
-              <img src={ASSETS.icons.agentLogo} alt="" className="icon-24 svg-adapt" />
+              <AgentIcon size={24} />
               <div className="detail-title-group">
                 <span className="detail-title">Агент Мост</span>
                 <span className="detail-subtitle online">
@@ -1157,12 +1156,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
         <div className="chat-frost-vignette" />
         <div className="chat-frost-crystals" />
         <div className="chat-snowflakes">
-          <span style={{ left: '12%', animationDelay: '0s', fontSize: 14 }}>❄</span>
-          <span style={{ left: '28%', animationDelay: '1.1s', fontSize: 11 }}>❅</span>
-          <span style={{ left: '46%', animationDelay: '0.4s', fontSize: 16 }}>❄</span>
-          <span style={{ left: '64%', animationDelay: '1.7s', fontSize: 12 }}>❆</span>
-          <span style={{ left: '81%', animationDelay: '0.8s', fontSize: 15 }}>❄</span>
-          <span style={{ left: '91%', animationDelay: '2.1s', fontSize: 11 }}>❅</span>
+          <span style={{ left: '12%', animationDelay: '0s' }}><SnowflakeIcon size={14} /></span>
+          <span style={{ left: '28%', animationDelay: '1.1s' }}><SnowflakeIcon size={11} /></span>
+          <span style={{ left: '46%', animationDelay: '0.4s' }}><SnowflakeIcon size={16} /></span>
+          <span style={{ left: '64%', animationDelay: '1.7s' }}><SnowflakeIcon size={12} /></span>
+          <span style={{ left: '81%', animationDelay: '0.8s' }}><SnowflakeIcon size={15} /></span>
+          <span style={{ left: '91%', animationDelay: '2.1s' }}><SnowflakeIcon size={11} /></span>
         </div>
       </div>
 
@@ -1231,7 +1230,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               role="status"
             >
               <span className="agent-thinking-avatar">
-                <img src={ASSETS.icons.agentLogo} alt="" className="icon-16 svg-adapt" />
+                <AgentIcon size={16} />
               </span>
               <span className="live-typing-dots" aria-hidden="true">
                 <span className="live-typing-dot" />
@@ -1255,7 +1254,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         {isChatFrozen && (
           <div className="chat-frozen-composer-lock">
             <div className="chat-frozen-lock-info">
-              <span className="chat-frozen-lock-icon" aria-hidden="true">❄️</span>
+              <SnowflakeIcon size={32} className="chat-frozen-lock-icon" />
               <div>
                 <div className="chat-frozen-lock-title">Чат заморожен</div>
                 <div className="chat-frozen-lock-sub">Отправка приостановлена</div>
@@ -1483,8 +1482,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
             ? [
                 {
                   id: "run-wedding-demo",
-                  label: "✨ Демо: Автопилот «Свадьба»",
-                  icon: <span style={{ fontSize: 16, lineHeight: 1 }}>✨</span>,
+                  label: "Демо: Автопилот «Свадьба»",
+                  icon: <MenuSparkIcon size={17} />,
                   onSelect: () => {
                     onResetWeddingAutopilot?.();
                     setDemoChatId(chat?.id);
@@ -1493,7 +1492,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 {
                   id: "freeze-chat",
                   label: isChatFrozen ? "Разморозить чат" : "Заморозить чат",
-                  icon: <span style={{ fontSize: 16, lineHeight: 1 }}>{isChatFrozen ? "🔥" : "❄️"}</span>,
+                  icon: isChatFrozen ? <FlameIcon size={17} /> : <SnowflakeIcon size={17} />,
                   onSelect: toggleFreezeChat,
                 },
               ]

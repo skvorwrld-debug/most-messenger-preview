@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { CalendarIcon, CheckIcon, FolderIcon, SparkIcon } from './Icons';
+import {
+  CalendarIcon,
+  CheckIcon,
+  FolderIcon,
+  MailIcon,
+  ReplayIcon,
+  SparkIcon,
+} from './Icons';
 import { IOS_POPOVER_SPRING } from './MotionPrimitives';
 
 export interface WeddingAutopilotCardProps {
@@ -9,13 +16,6 @@ export interface WeddingAutopilotCardProps {
   onNavigateToCalendar: () => void;
   onResetDemo?: () => void;
 }
-
-const MailIcon = () => (
-  <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" aria-hidden="true">
-    <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
-    <path d="m2 4.5 6 4 6-4" />
-  </svg>
-);
 
 const STEPS = [
   { id: 'disk', pending: 'Создать папку «Свадьба»', done: 'Папка «Свадьба» создана', service: 'Диск', ServiceIcon: FolderIcon },
@@ -118,7 +118,7 @@ export const WeddingAutopilotCard: React.FC<WeddingAutopilotCardProps> = ({
             disabled={!started}
             onClick={onResetDemo}
           >
-            ↻
+            <ReplayIcon size={17} />
           </button>
         )}
       </div>

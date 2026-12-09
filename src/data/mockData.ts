@@ -14,7 +14,6 @@ export const MODES: AppModeConfig[] = [
   {
     id: 'personal',
     label: 'Личное',
-    icon: ASSETS.icons.modePersonal,
     folders: ['Все', 'Семья', 'Друзья', 'Соседи'],
     profileName: 'Людочка',
     contactLabel: 'Личный',
@@ -23,7 +22,6 @@ export const MODES: AppModeConfig[] = [
   {
     id: 'work',
     label: 'Рабочее',
-    icon: ASSETS.icons.modeWork,
     folders: ['Все', 'Команда', 'Проекты', 'Встречи'],
     profileName: 'Людмила Петрова',
     contactLabel: 'Рабочий',
@@ -32,7 +30,6 @@ export const MODES: AppModeConfig[] = [
   {
     id: 'hobby',
     label: 'Увлечение',
-    icon: ASSETS.icons.modeHobby,
     folders: ['Все', 'Кино', 'Интерьер', 'Путешествия'],
     profileName: 'Люда',
     contactLabel: 'Хобби',

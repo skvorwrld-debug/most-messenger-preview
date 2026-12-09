@@ -21,10 +21,13 @@ import {
   BellIcon,
   BellOffIcon,
   ChatBubbleIcon as MenuChatIcon,
+  EyesIcon,
   ImageIcon,
   NoteIcon as MenuNoteIcon,
   PinIcon,
+  PlayIcon,
   PlusIcon,
+  RabbitIcon,
   ReadDoubleCheckIcon,
   TactileActionButton,
   UnreadDotIcon,
@@ -126,26 +129,6 @@ const ScrapbookButton: React.FC<ScrapbookButtonProps> = ({ reduceMotion, onActiv
       onActivate?.();
     }}
   />
-);
-
-const MascotSticker = () => (
-  <svg aria-hidden="true" viewBox="0 0 74 77" fill="none">
-    <path
-      d="M22 30C16 26 9 15 13 9c5-7 15 1 19 13 1-12 6-20 12-17 7 3 4 16 1 23 11 2 17 9 18 18 1 7-2 12-7 16 3 5-1 10-7 10-4 0-7-2-9-5-7 2-13 0-18-3-7 5-13 1-12-5l3-6c-6-4-7-11-3-15 3-3 6-2 8 0l4-8Z"
-      fill="none" stroke="var(--border-flat)" strokeWidth="5" strokeLinejoin="round"
-    />
-    <path
-      d="M22 30C16 26 9 15 13 9c5-7 15 1 19 13 1-12 6-20 12-17 7 3 4 16 1 23 11 2 17 9 18 18 1 7-2 12-7 16 3 5-1 10-7 10-4 0-7-2-9-5-7 2-13 0-18-3-7 5-13 1-12-5l3-6c-6-4-7-11-3-15 3-3 6-2 8 0l4-8Z"
-      fill="#F8A9CE" stroke="#FFFFFF" strokeWidth="3" strokeLinejoin="round"
-    />
-    <path d="M24 24c-4-4-9-12-6-13 3-1 7 6 9 12m12-1c0-6 2-13 5-12 3 1 0 9-2 13" fill="#ED79A8" />
-    <path d="M25 35c3-4 9-6 16-5 11 1 17 8 16 16-1 8-8 12-18 12-11 0-18-5-18-12 0-4 1-8 4-11Z" fill="#FFDAE9" />
-    <path d="M35 41v3m14-3v3m-12 6c2 2 5 2 7-1" stroke="#352437" strokeWidth="2.1" strokeLinecap="round" />
-    <ellipse cx="29" cy="48" rx="3.1" ry="1.8" fill="#ED79A8" />
-    <ellipse cx="51" cy="48" rx="3.1" ry="1.8" fill="#ED79A8" />
-    <path d="m12 50 5-1m33 15c2-3 4-4 6-4" stroke="#DE75A4" strokeWidth="1.5" strokeLinecap="round" />
-    <path d="M64 14c.8 3.2 2.8 5 6 5.7-3.1.9-5 2.8-5.8 6-.8-3.2-2.7-5-6-5.7 3.2-.9 5-2.9 5.8-6Z" fill="#FFE600" stroke="white" strokeWidth="2.5" />
-  </svg>
 );
 
 interface ChatRowButtonProps {
@@ -697,7 +680,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
 
             <TactileActionButton
               icon={PlusIcon}
-              watermark="CHAT"
+              accent="emerald"
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setPlusMenuAnchor({ x: rect.left + rect.width / 2, y: rect.bottom + 6 });
@@ -778,7 +761,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
                     )}
                     {inCall && (
                       <span className="people-video-dot people-call-reveal scrapbook-reveal" aria-hidden="true">
-                        {contact.isOpenRoom ? <MenuVideoIcon size={13} /> : <span className="people-play-icon" />}
+                        {contact.isOpenRoom ? <MenuVideoIcon size={13} /> : <PlayIcon size={13} />}
                       </span>
                     )}
                   </span>
@@ -795,7 +778,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
             reduceMotion={reduceMotion}
             aria-label="Розовый зайчик"
           >
-            <MascotSticker />
+            <RabbitIcon strokeWidth={2} />
           </ScrapbookButton>
 
           <ScrapbookButton
@@ -807,20 +790,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
             reduceMotion={reduceMotion}
             aria-label="Подглядывающие глазки"
           >
-            <svg aria-hidden="true" viewBox="0 0 57 53" fill="none">
-              <ellipse cx="22" cy="24" rx="13" ry="19" transform="rotate(-16 22 24)" fill="none" stroke="var(--border-flat)" strokeWidth="5" />
-              <ellipse cx="40" cy="28" rx="12.5" ry="19" transform="rotate(13 40 28)" fill="none" stroke="var(--border-flat)" strokeWidth="5" />
-              <ellipse cx="22" cy="24" rx="13" ry="19" transform="rotate(-16 22 24)" fill="#FFF8EC" stroke="white" strokeWidth="3" />
-              <ellipse cx="40" cy="28" rx="12.5" ry="19" transform="rotate(13 40 28)" fill="#FFF8EC" stroke="white" strokeWidth="3" />
-              <ellipse cx="22" cy="24" rx="11.5" ry="17.5" transform="rotate(-16 22 24)" stroke="#745346" strokeWidth="1.3" />
-              <ellipse cx="40" cy="28" rx="11" ry="17.5" transform="rotate(13 40 28)" fill="#FFF8EC" stroke="#745346" strokeWidth="1.3" />
-              <g className="people-eyes-pupils">
-                <ellipse cx="20" cy="27" rx="5.6" ry="6.8" fill="#573725" />
-                <ellipse cx="37" cy="30" rx="5.6" ry="6.8" fill="#573725" />
-                <circle cx="18.2" cy="24.8" r="1.7" fill="white" />
-                <circle cx="35.2" cy="27.8" r="1.7" fill="white" />
-              </g>
-            </svg>
+            <EyesIcon strokeWidth={1.85} />
           </ScrapbookButton>
 
           <ScrapbookButton
@@ -832,16 +802,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
             reduceMotion={reduceMotion}
             aria-label="Смотрю"
           >
-            <svg aria-hidden="true" viewBox="0 0 108 48" fill="none">
-              <path
-                d="M22 4h64a18 18 0 0 1 11 32l1 7c.2 1.4-1.3 2.4-2.5 1.7L86 40H22a18 18 0 1 1 0-36Z"
-                fill="none" stroke="var(--border-flat)" strokeWidth="5" strokeLinejoin="round"
-              />
-              <path
-                d="M22 4h64a18 18 0 0 1 11 32l1 7c.2 1.4-1.3 2.4-2.5 1.7L86 40H22a18 18 0 1 1 0-36Z"
-                fill="#FFE600" stroke="white" strokeWidth="3" strokeLinejoin="round"
-              />
-            </svg>
+            <MenuChatIcon strokeWidth={1.35} />
             <span aria-hidden="true">Смотрю</span>
           </ScrapbookButton>
         </motion.section>

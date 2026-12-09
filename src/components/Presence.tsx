@@ -68,10 +68,7 @@ export const TypingIndicator: React.FC<{ label?: string; compact?: boolean }> = 
   </span>
 );
 
-/**
- * Small marker on the avatar. No gradient rings — only a neutral dot / chip.
- * Open rooms get green camera chip; busy 1:1 calls get warm busy chip; online gets green dot.
- */
+/** Shows a dot for online contacts and a camera glyph for call states. */
 export const PresenceMarker: React.FC<{
   presence?: PresenceState;
   size?: 'sm' | 'md';

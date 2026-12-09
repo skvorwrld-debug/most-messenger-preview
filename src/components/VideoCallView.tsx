@@ -271,6 +271,7 @@ export const VideoCallView: React.FC<VideoCallViewProps> = ({
           className={`call-ctrl-btn ${!speakerOn ? 'toggled-off' : ''}`}
           onClick={() => setSpeakerOn((v) => !v)}
           aria-label="Динамик"
+          aria-pressed={speakerOn}
           title={speakerOn ? 'Выключить звук' : 'Включить звук'}
         >
           {speakerOn ? <SpeakerIcon size={22} /> : <SpeakerOffIcon size={22} />}
@@ -282,6 +283,7 @@ export const VideoCallView: React.FC<VideoCallViewProps> = ({
           className={`call-ctrl-btn ${!micOn ? 'toggled-off' : ''}`}
           onClick={() => setMicOn((v) => !v)}
           aria-label="Микрофон"
+          aria-pressed={micOn}
           title={micOn ? 'Выключить микрофон' : 'Включить микрофон'}
         >
           {micOn ? <MicIcon size={22} /> : <MicOffIcon size={22} />}
@@ -290,12 +292,13 @@ export const VideoCallView: React.FC<VideoCallViewProps> = ({
         <motion.button
           type="button"
           whileTap={{ scale: 0.92 }}
-          className={`call-ctrl-btn ${camOn ? 'toggled-off' : ''}`}
+          className={`call-ctrl-btn ${!camOn ? 'toggled-off' : ''}`}
           onClick={() => {
             setCamOn((v) => !v);
             onNotify(!camOn ? 'Камера включена' : 'Камера выключена');
           }}
           aria-label="Камера"
+          aria-pressed={camOn}
           title={camOn ? 'Выключить камеру' : 'Включить камеру'}
         >
           {camOn ? <VideoIcon size={22} /> : <VideoOffIcon size={22} />}
@@ -322,7 +325,7 @@ export const VideoCallView: React.FC<VideoCallViewProps> = ({
           aria-label="Завершить звонок"
           title="Завершить звонок"
         >
-          <PhoneHangupIcon size={22} style={{ color: '#ffffff' }} />
+          <PhoneHangupIcon size={24} />
         </motion.button>
       </div>
 

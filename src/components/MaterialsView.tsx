@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ASSETS } from '../data/assets';
 import { AgentSection, MaterialFolder } from '../types';
 import {
+  AgentIcon,
   ChevronLeftIcon,
   CloseIcon,
   FolderIcon,
@@ -58,7 +58,7 @@ const FolderCardBtn: React.FC<FolderCardBtnProps> = ({ folder, onOpen, onContext
       {...handlers}
     >
       <div className="folder-graphic">
-        <img src={ASSETS.icons.folderTab} alt="" className="folder-tab-svg" />
+        <span className="folder-graphic-tab" aria-hidden="true" />
         <div className="folder-preview-box">
           {hasCrop ? (
             <img
@@ -134,7 +134,7 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
             <ChevronLeftIcon size={20} />
           </motion.button>
           <div className="detail-header-center">
-            <img src={ASSETS.icons.agentLogo} alt="" className="icon-24 svg-adapt" />
+            <AgentIcon size={24} />
             <div className="detail-title-group">
               <span className="detail-title">Агент Мост</span>
               {modeLabel && (

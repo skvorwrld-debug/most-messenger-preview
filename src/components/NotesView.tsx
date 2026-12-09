@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ASSETS } from '../data/assets';
 import { AgentSection, NoteItem } from '../types';
 import {
+  AgentIcon,
   ChevronLeftIcon,
   CopyIcon,
   MenuIcon,
@@ -150,7 +150,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
             <ChevronLeftIcon size={20} />
           </motion.button>
           <div className="detail-header-center">
-            <img src={ASSETS.icons.agentLogo} alt="" className="icon-24 svg-adapt" />
+            <AgentIcon size={24} />
             <div className="detail-title-group">
               <span className="detail-title">Агент Мост</span>
               {modeLabel && (
