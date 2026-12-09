@@ -4,7 +4,6 @@ import { ASSETS, assetUrl } from '../data/assets';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem, PlanTask } from '../types';
 import {
   AgentIcon,
-  ArrowUpRightIcon,
   ChatBubbleIcon,
   CheckIcon,
   CloseIcon,
@@ -111,16 +110,22 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
 const FEED_AI_PROMPT_CARDS = [
   {
     id: 'chats-summary',
-    stickerClass: 'notes',
-    Icon: NoteIcon,
+    art: [
+      'M4 28 39 22 47 53 12 61Z M17 35 28 33 32 45 21 47Z',
+      'M44 62 68 13 83 11 67 44 86 37 96 53 82 66Z',
+      'M86 10 119 2 151 20 154 54 122 67 95 50Z M105 23 119 19 135 28 136 42 122 49 109 40Z',
+    ],
     title: 'Собери главное из чатов',
     subtitle: 'Сводка непрочитанного',
     prompt: 'Собери краткую сводку самого важного из моих чатов за сегодня',
   },
   {
     id: 'feed-ideas',
-    stickerClass: 'digest',
-    Icon: AgentIcon,
+    art: [
+      'M4 44 25 36 35 15 43 36 65 43 45 52 35 73 27 53Z',
+      'M58 25 85 11 115 26 111 55 84 70 59 54Z M74 34 85 28 98 35 96 47 85 54 74 47Z',
+      'M111 12 129 1 152 17 141 35Z M119 49 143 37 151 62 126 71Z',
+    ],
     title: 'Найди идеи по подборке',
     subtitle: 'Разбор постов ленты',
     prompt: 'Подбери лучшие идеи и советы на основе свежих постов из моей ленты',
@@ -784,26 +789,21 @@ export const FeedView: React.FC<FeedViewProps> = ({
           </div>
 
           <div className="feed-top-banners" role="group" aria-label="Быстрые запросы для Агента Мост">
-            {FEED_AI_PROMPT_CARDS.map(({ id, Icon, stickerClass, title, subtitle, prompt }) => (
+            {FEED_AI_PROMPT_CARDS.map(({ id, art, title, subtitle, prompt }) => (
               <motion.button
                 key={id}
                 type="button"
                 whileTap={{ scale: 0.97 }}
-                className="feed-action-banner"
+                className={`feed-action-banner feed-action-banner--${id}`}
                 onClick={() => onOpenAgentPrompt(prompt)}
               >
-                <span className="feed-banner-head">
-                  <span className={`feed-banner-sticker ${stickerClass}`} aria-hidden="true">
-                    <Icon size={30} />
-                  </span>
-                  <span className="feed-banner-prompt-cue" aria-hidden="true">
-                    <ArrowUpRightIcon size={15} />
-                  </span>
-                </span>
                 <span className="feed-banner-text">
                   <span className="feed-banner-title">{title}</span>
                   <span className="feed-banner-sub">{subtitle}</span>
                 </span>
+                <svg className="feed-banner-cutouts" viewBox="0 0 140 56" aria-hidden="true" focusable="false">
+                  {art.map(shape => <path key={shape} d={shape} fillRule="evenodd" />)}
+                </svg>
               </motion.button>
             ))}
           </div>
