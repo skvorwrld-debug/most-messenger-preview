@@ -3587,70 +3587,53 @@ button {
   color: var(--ink-green);
 }
 
-.swipe-deck-actions {
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) 44px minmax(0, 1fr);
-  gap: 8px;
-}
-
-.swipe-deck-actions button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding-inline: 5px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  box-shadow: none;
-  color: var(--ink-primary);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.swipe-deck-actions button:not([aria-disabled='true']):active {
-  background: var(--bg-surface-soft);
-}
-
-.swipe-deck-actions button:focus-visible {
+.swipe-deck-stage:focus-visible,
+.swipe-deck-undo:focus-visible {
   outline: 2px solid var(--accent-green);
   outline-offset: 2px;
 }
 
-.swipe-deck-actions button[aria-disabled='true'] {
-  color: var(--ink-muted);
-  cursor: default;
+.swipe-deck-stage:focus-visible {
+  border-radius: 20px;
 }
 
-.swipe-deck-actions .swipe-deck-undo {
-  font-size: 24px;
+.swipe-deck-undo {
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-size: 22px;
   line-height: 1;
 }
 
-.swipe-deck-actions .swipe-deck-vote:not([aria-disabled='true']) {
-  border-color: var(--accent-green);
-  background: var(--accent-green);
-  color: #111317;
+.swipe-deck-undo:hover {
+  color: var(--ink-heading);
 }
 
-.swipe-deck-actions .swipe-deck-vote:not([aria-disabled='true']):active {
-  background: var(--accent-mint-soft);
+.swipe-deck-undo[aria-disabled='true'] {
+  color: var(--ink-muted);
+  cursor: default;
 }
 
 .swipe-deck-feedback {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 20px;
+  gap: 4px;
+  min-height: 32px;
   padding-inline: 2px;
   color: var(--ink-secondary);
   font-size: 12px;
   line-height: 1.25;
 }
 
-.swipe-deck-feedback strong {
+.swipe-deck-result {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.swipe-deck-result strong {
   flex: none;
   color: var(--ink-green);
 }

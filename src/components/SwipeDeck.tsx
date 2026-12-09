@@ -165,6 +165,7 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [returning, setReturning] = useState<Direction>();
   const audio = useRef<AudioContext | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const next = history.length;
   const lastDirection = history[next - 1];
   const lastCard = cards[next - 1];
@@ -226,6 +227,7 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
   const undo = () => {
     if (flight || lastDirection === undefined) return;
     playSound(true);
+    stage.current?.focus({ preventScroll: true });
     setReturning(lastDirection);
     setHistory(history.slice(0, -1));
   };
@@ -246,7 +248,21 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
         </span>
       </div>
 
-      <div className="swipe-deck-stage">
+      <div
+        ref={stage}
+        className="swipe-deck-stage"
+        role="group"
+        aria-label="Карточки опросов. Стрелка влево — пропустить, стрелка вправо — проголосовать"
+        aria-keyshortcuts="ArrowLeft ArrowRight"
+        tabIndex={finished ? -1 : 0}
+        onKeyDown={(event) => {
+          if (finished || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            if (!event.repeat) swipe(event.key === 'ArrowLeft' ? -1 : 1);
+          }
+        }}
+      >
         {finished && (
           <div className="swipe-deck-empty">
             <span><CheckIcon size={22} /></span>
@@ -272,32 +288,27 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
         })}
       </div>
 
-      <div className="swipe-deck-actions">
-        <button type="button" aria-disabled={Boolean(flight) || finished} onClick={() => swipe(-1)}>
-          <CloseIcon size={18} /> Пропустить
-        </button>
-        <button
-          type="button"
-          className="swipe-deck-undo"
-          aria-label="Отменить последнее действие"
-          title="Отменить последнее действие"
-          aria-disabled={Boolean(flight) || next === 0}
-          onClick={undo}
-        >
-          ↺
-        </button>
-        <button type="button" className="swipe-deck-vote" aria-disabled={Boolean(flight) || finished} onClick={() => swipe(1)}>
-          <CheckIcon size={18} /> За
-        </button>
-      </div>
-
-      <div className="swipe-deck-feedback" role="status" aria-atomic="true">
-        {lastCard ? (
-          <>
-            <span>{lastCard.community} · {lastDirection === 1 ? 'Голос учтён' : 'Пропущено'}</span>
-            {percent !== null && <strong>{percent}% за</strong>}
-          </>
-        ) : <span>Смахните карточку или выберите действие</span>}
+      <div className="swipe-deck-feedback">
+        <div className="swipe-deck-result" role="status" aria-atomic="true">
+          {lastCard ? (
+            <>
+              <span>{lastCard.community} · {lastDirection === 1 ? 'Голос учтён' : 'Пропущено'}</span>
+              {percent !== null && <strong>{percent}% за</strong>}
+            </>
+          ) : <span>Влево — пропустить · Вправо — за</span>}
+        </div>
+        {lastCard && (
+          <button
+            type="button"
+            className="swipe-deck-undo"
+            aria-label="Отменить последнее действие"
+            title="Отменить последнее действие"
+            aria-disabled={Boolean(flight)}
+            onClick={undo}
+          >
+            ↺
+          </button>
+        )}
       </div>
     </section>
   );
