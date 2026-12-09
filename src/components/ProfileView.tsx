@@ -2,7 +2,6 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import {
   LayoutGroup,
   motion,
-  useAnimate,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -229,20 +228,13 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
   );
 };
 
-const PROFILE_INTERESTS = [
-  { color: 'lilac', symbol: '✦', label: '24' },
-  { color: 'amber', symbol: '🐾', label: 'Люблю собак' },
-  { color: 'blue', symbol: '❖', label: 'Дизайн' },
-  { color: 'pink', symbol: '♪', label: 'Музыка' },
-] as const;
-
 const PROFILE_SKY_MOODS = ['sunny', 'storm', 'sunset', 'night'] as const;
 type ProfileWeather = (typeof PROFILE_SKY_MOODS)[number] | 'rainy';
 
 interface ProfileStatus {
   id: string;
   text: string;
-  emoji: string;
+  emoji?: string;
   weather: ProfileWeather;
   dotColor?: string;
 }
@@ -250,9 +242,7 @@ interface ProfileStatus {
 const DEFAULT_PROFILE_STATUS: ProfileStatus = {
   id: 'online',
   text: 'В сети',
-  emoji: '🟢',
   weather: 'sunny',
-  dotColor: 'var(--accent-green-dot)',
 };
 const PROFILE_STATUS_GROUPS: ProfileStatus[][] = [
   [
@@ -290,11 +280,12 @@ function readProfileStatus(modeId: string): ProfileStatus {
   }
 }
 
-const StatusIndicator: React.FC<{ emoji: string; dotColor?: string }> = ({ emoji, dotColor }) => (
-  dotColor
-    ? <span className="profile-status-dot" style={{ backgroundColor: dotColor }} aria-hidden="true" />
-    : <span aria-hidden="true">{emoji}</span>
-);
+const StatusIndicator: React.FC<Pick<ProfileStatus, 'emoji' | 'dotColor'>> = ({ emoji, dotColor }) => {
+  if (dotColor) {
+    return <span className="profile-status-dot" style={{ backgroundColor: dotColor }} aria-hidden="true" />;
+  }
+  return emoji ? <span aria-hidden="true">{emoji}</span> : null;
+};
 
 const PROFILE_MEMORIES = [
   { src: ASSETS.feedCoffee, label: 'Кофе' },
@@ -328,7 +319,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const topbarRef = useRef<HTMLDivElement>(null);
   const modeControlRef = useRef<HTMLDivElement>(null);
-  const [profileRef, animateTap] = useAnimate<HTMLDivElement>();
+  const profileRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion() ?? false;
   const { scrollY } = useScroll({ container: profileRef });
   const smoothScrollY = useSpring(scrollY, PROFILE_SCROLL_SPRING);
@@ -350,16 +341,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     const hasContrast = opacity >= 0.4;
     if (hasContrast !== hasTopbarBackdrop) setHasTopbarBackdrop(hasContrast);
   });
-
-  const playTap = (target: HTMLElement, direction: number) => {
-    if (reduceMotion) return;
-
-    void animateTap([
-      [target, { scale: 0.9, rotate: -8 * direction }, { type: 'spring', duration: 0.1, bounce: 0 }],
-      [target, { scale: 1.12, rotate: 8 * direction }, { type: 'spring', duration: 0.14, bounce: 0 }],
-      [target, { scale: 1, rotate: 0 }, { type: 'spring', duration: 0.24, bounce: 0.2 }],
-    ]);
-  };
 
   // Interactive toggles inside Settings Bottom Sheets
   const [callPresenceVisible, setCallPresenceVisible] = useState(true);
@@ -412,7 +393,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       // The selected status still works when storage is disabled.
     }
     closeStatusSheet();
-    onNotify(`Статус обновлён: ${next.emoji} ${next.text}`);
+    const statusText = next.emoji ? `${next.emoji} ${next.text}` : next.text;
+    onNotify(`Статус обновлён: ${statusText}`);
   };
 
   const editCustomStatus = () => setCustomStatusDraft(isCustomStatus ? status.text : '');
@@ -553,19 +535,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="profile-status-label">{status.text}</span>
             <ChevronDownIcon size={14} className="profile-status-chevron" />
           </button>
-          <ul className="profile-interests" aria-label="Интересы">
-            {PROFILE_INTERESTS.map(({ color, symbol, label }, index) => (
-              <li key={color}>
-                <button
-                  type="button"
-                  className={`profile-interest profile-interest--${color}`}
-                  onClick={(event) => playTap(event.currentTarget, index % 2 === 0 ? 1 : -1)}
-                >
-                  <span aria-hidden="true">{symbol}</span>{label}
-                </button>
-              </li>
-            ))}
-          </ul>
         </header>
 
         <section className="profile-memories" aria-labelledby={memoriesTitleId}>
@@ -743,7 +712,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             id: 'status',
             label: 'Статус',
             hint: status.text,
-            icon: <StatusIndicator {...status} />,
+            icon: status.emoji && <StatusIndicator {...status} />,
             onSelect: () => openStatusSheet(menuButtonRef.current),
           },
           {
