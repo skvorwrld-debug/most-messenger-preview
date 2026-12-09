@@ -7,11 +7,11 @@ import {
   useScroll,
   useSpring,
   useTransform,
+  type MotionStyle,
   type MotionValue,
 } from 'framer-motion';
 import { ASSETS, assetUrl } from '../data/assets';
 import { AppModeConfig } from '../types';
-import { PhotoViewer } from './ChatView';
 import {
   AgentIcon,
   BellIcon,
@@ -330,12 +330,51 @@ const StatusIndicator: React.FC<Pick<ProfileStatus, 'emoji' | 'dotColor'>> = ({ 
   return emoji ? <span aria-hidden="true">{emoji}</span> : null;
 };
 
-const PROFILE_MEMORIES = [
+const PROFILE_STORY_FEATURED = [
   { src: ASSETS.feedCoffee, label: 'Кофе' },
   { src: ASSETS.feedMountains, label: 'Горы' },
   { src: ASSETS.feedFashion, label: 'Уличная мода' },
 ] as const;
-const PROFILE_MEMORY_PHOTOS = PROFILE_MEMORIES.map(({ src }) => src);
+
+const PROFILE_STORY_MORE = [
+  { src: ASSETS.feedSneakers, label: 'Кроссовки' },
+  { src: ASSETS.matDog, label: 'Собака' },
+  { src: ASSETS.matInterior, label: 'Интерьер' },
+] as const;
+
+const STORY_GRID_SCROLL_RANGE = [40, 180];
+
+const ProfileStories: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boolean }> = ({ scrollY, reduceMotion }) => {
+  const titleId = useId();
+  const progress = useTransform(scrollY, STORY_GRID_SCROLL_RANGE, [0, 1], {
+    ease: reduceMotion ? (value) => Number(value > 0) : undefined,
+  });
+  const moreVisibility = useTransform(progress, (value) => value > 0 ? 'visible' : 'hidden');
+
+  const renderStory = ({ src, label }: { src: string; label: string }) => (
+    <motion.div
+      key={src}
+      className="profile-story-card"
+      tabIndex={-1}
+      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+    >
+      <img src={src} alt={label} draggable={false} />
+    </motion.div>
+  );
+
+  return (
+    <section className="profile-stories" aria-labelledby={titleId}>
+      <h2 id={titleId}>Публикации</h2>
+      <p>Истории и моменты профиля</p>
+      <motion.div className="profile-story-grid" style={{ '--story-grid-progress': progress } as MotionStyle}>
+        {PROFILE_STORY_FEATURED.map(renderStory)}
+        <motion.div className="profile-story-more" style={{ visibility: moreVisibility }}>
+          {PROFILE_STORY_MORE.map(renderStory)}
+        </motion.div>
+      </motion.div>
+    </section>
+  );
+};
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   mode,
@@ -354,9 +393,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [customStatusDraft, setCustomStatusDraft] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<ContextPoint | null>(null);
   const [settingsSheet, setSettingsSheet] = useState<SettingsSheetKind>(null);
-  const [memoryIndex, setMemoryIndex] = useState<number | null>(null);
   const [hasTopbarBackdrop, setHasTopbarBackdrop] = useState(false);
-  const memoriesTitleId = useId();
   const stickerClipPrefix = useId();
   const statusTriggerRef = useRef<HTMLButtonElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -377,10 +414,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   // Keep the sky behind the sticky controls while the profile content scrolls over it.
   const skyY = useTransform(() => Math.max(0, scrollY.get()) + (reduceMotion ? 0 : skyDrift.get()));
   const skyOpacity = useTransform(scrollY, [105, 150], [1, 0]);
-  const leftMemoryTilt = useTransform(smoothScrollY, [0, 280], [0, 3.5]);
-  const rightMemoryTilt = useTransform(smoothScrollY, [0, 280], [0, -3.5]);
-  const leftMemoryY = useTransform(smoothScrollY, [0, 280], [0, -10]);
-  const rightMemoryY = useTransform(smoothScrollY, [0, 280], [0, 8]);
 
   useMotionValueEvent(topbarOpacity, 'change', (opacity) => {
     const hasContrast = opacity >= 0.4;
@@ -576,28 +609,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </header>
         </div>
 
-        <section className="profile-memories" aria-labelledby={memoriesTitleId}>
-          <h2 id={memoriesTitleId}>Воспоминания дня</h2>
-          <p>Моменты из общих чатов с близкими</p>
-          <div className="profile-memory-collage">
-            {PROFILE_MEMORIES.map(({ src, label }, index) => (
-              <motion.button
-                key={src}
-                type="button"
-                className="profile-memory-card"
-                aria-label={`Открыть фото: ${label}`}
-                aria-haspopup="dialog"
-                onClick={() => setMemoryIndex(index)}
-                style={reduceMotion || index === 1 ? undefined : {
-                  rotate: index === 0 ? leftMemoryTilt : rightMemoryTilt,
-                  y: index === 0 ? leftMemoryY : rightMemoryY,
-                }}
-              >
-                <img src={src} alt="" draggable={false} />
-              </motion.button>
-            ))}
-          </div>
-        </section>
+        <ProfileStories scrollY={reduceMotion ? scrollY : smoothScrollY} reduceMotion={reduceMotion} />
 
         <div className="profile-cards-wrap">
           <div className="settings-card">
@@ -732,14 +744,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       </div>
-
-      {memoryIndex !== null && (
-        <PhotoViewer
-          photos={PROFILE_MEMORY_PHOTOS}
-          initialIndex={memoryIndex}
-          onClose={() => setMemoryIndex(null)}
-        />
-      )}
 
       {/* Top-right Context Menu Popover */}
       <ContextMenuPopover
