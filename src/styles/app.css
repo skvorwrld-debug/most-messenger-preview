@@ -3002,6 +3002,14 @@ button {
   --profile-sky: linear-gradient(180deg, #4ea8f6 0%, #93cefb 62%, #fff 100%);
   --profile-cloud-opacity: 0.96;
   --profile-cloud-filter: brightness(1.07) saturate(0.7);
+  --profile-hero-height: 265px;
+  --profile-avatar-size: 144px;
+  --profile-avatar-overhang: 34px;
+  --profile-navbar-top: calc(var(--safe-top, 50px) + 4px);
+  --profile-navbar-row-height: 40px;
+  --profile-navbar-center: calc(var(--profile-navbar-top) + var(--profile-navbar-row-height) / 2);
+  --profile-avatar-center: calc(var(--profile-avatar-size) / 2 - var(--profile-avatar-overhang));
+  --profile-avatar-travel: calc(var(--profile-hero-height) - var(--profile-avatar-center) - var(--profile-navbar-center));
   container-type: inline-size;
   flex: 1;
   min-height: 0;
@@ -3020,13 +3028,25 @@ button {
 
 .profile-hero {
   position: relative;
-  height: 265px;
-  background: var(--profile-sky);
-  isolation: isolate;
+  height: var(--profile-hero-height);
 }
 
-.profile-hero::before,
-.profile-hero::after {
+.profile-sky-anchor {
+  position: sticky;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.profile-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--profile-hero-height);
+  background: var(--profile-sky);
+}
+
+.profile-sky::before,
+.profile-sky::after {
   content: '';
   position: absolute;
   background: url('/assets/profile/clouds.png') center bottom / max(100%, 375px) 100% no-repeat;
@@ -3034,31 +3054,50 @@ button {
   pointer-events: none;
 }
 
-.profile-hero::before {
+.profile-sky::before {
   inset: 38px 0 0;
   opacity: var(--profile-cloud-opacity);
   mask-image: linear-gradient(transparent, #000 28% 78%, transparent);
 }
 
-.profile-hero::after {
+.profile-sky::after {
   inset: 100px 0 0;
   scale: -1 1;
   opacity: calc(var(--profile-cloud-opacity) * 0.72);
   mask-image: linear-gradient(transparent, #000 48% 76%, transparent);
 }
 
+.profile-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 0;
+  pointer-events: none;
+}
+
+.profile-navbar-backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--profile-navbar-top) + var(--profile-navbar-row-height) + 8px);
+  background: var(--bg-surface);
+  mask-image: linear-gradient(#000 calc(100% - 8px), transparent);
+}
+
 .profile-hero-topbar {
   position: relative;
-  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-inline: auto;
   max-width: 480px;
-  padding: calc(var(--safe-top, 50px) + 4px) 18px 0;
+  padding: var(--profile-navbar-top) 18px 0;
 }
 
-.profile-view .profile-hero .profile-hero-topbar .mode-trigger {
+.profile-hero-topbar > button {
+  pointer-events: auto;
+}
+
+.profile-view .profile-navbar .profile-hero-topbar .mode-trigger {
   padding: 0 11px !important;
   background: #fff !important;
   border: 1px solid rgba(32, 50, 69, 0.1) !important;
@@ -3077,10 +3116,23 @@ button {
   rotate: 90deg;
 }
 
+.profile-navbar-name {
+  position: absolute;
+  top: var(--profile-navbar-center);
+  left: calc(50% + 24px);
+  right: 58px;
+  translate: 0 -50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-strong);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 20px;
+}
+
 .profile-hero-art {
-  --profile-avatar-size: 144px;
-  --profile-avatar-overhang: 34px;
-  --profile-avatar-center: calc(var(--profile-avatar-size) / 2 - var(--profile-avatar-overhang));
   position: absolute;
   inset: 0 0 auto;
   width: min(100%, 390px);
@@ -3089,14 +3141,18 @@ button {
   pointer-events: none;
 }
 
-.profile-avatar-wrap {
+.profile-avatar-motion {
   position: absolute;
-  z-index: 1;
   width: var(--profile-avatar-size);
   aspect-ratio: 1;
-  bottom: calc(-1 * var(--profile-avatar-overhang));
+  top: var(--profile-navbar-center);
   left: 50%;
-  translate: -50%;
+  translate: -50% -50%;
+}
+
+.profile-avatar-wrap {
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   overflow: hidden;
   border: 4px solid var(--bg-surface);
@@ -3113,7 +3169,7 @@ button {
 
 .profile-sticker {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   left: calc(50% + var(--sticker-x));
   bottom: calc(var(--profile-avatar-center) - var(--sticker-y));
   translate: -50% 50%;
@@ -3127,6 +3183,7 @@ button {
   width: 100%;
   height: 100%;
   overflow: visible;
+  transform-origin: center;
 }
 
 .profile-sticker-cutout {
@@ -3166,6 +3223,7 @@ button {
 }
 
 .profile-identity {
+  position: relative;
   padding: 43px 10px 0;
   text-align: center;
 }
@@ -3233,6 +3291,11 @@ button {
 }
 
 @container (max-width: 300px) {
+  .profile-navbar-name {
+    left: calc(50% + 20px);
+    font-size: 13px;
+  }
+
   .profile-sticker--cocktail {
     --sticker-x: max(-113px, 29px - 50%);
     --sticker-y: 42px;
@@ -3373,7 +3436,7 @@ button {
 }
 
 .profile-view button:focus-visible,
-.profile-view .profile-hero .profile-hero-topbar .mode-trigger:focus-visible {
+.profile-view .profile-navbar .profile-hero-topbar .mode-trigger:focus-visible {
   outline: 2px solid var(--accent-green) !important;
   outline-offset: 3px;
 }
@@ -3483,11 +3546,13 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .profile-view .profile-sticker:not(:disabled),
+  .profile-view .profile-interest:not(:disabled),
   .profile-view .profile-memory-card:not(:disabled) {
     transition: none;
   }
 
   .profile-view .profile-sticker:not(:disabled):active,
+  .profile-view .profile-interest:not(:disabled):active,
   .profile-view .profile-memory-card:not(:disabled):active {
     transform: none;
   }
