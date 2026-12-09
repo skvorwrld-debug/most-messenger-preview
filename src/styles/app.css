@@ -3838,11 +3838,26 @@ button {
   transition: none;
 }
 
+.profile-view .profile-sticker:not(:disabled):active {
+  transform: none;
+}
+
+.profile-sticker-float {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .profile-sticker svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+  transform-origin: center;
+}
+
+.profile-sticker-fuse {
+  transform-box: fill-box;
   transform-origin: center;
 }
 
@@ -4226,7 +4241,6 @@ button {
     transition: none;
   }
 
-  .profile-view .profile-sticker:not(:disabled):active,
   .profile-view .profile-interest:not(:disabled):active,
   .profile-view .profile-memory-card:not(:disabled):active {
     transform: none;

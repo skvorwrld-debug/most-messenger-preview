@@ -64,6 +64,12 @@ interface ProfileViewProps {
 type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | 'mood' | null;
 
 const PROFILE_STICKER_SPRITE = assetUrl('assets/profile/stickers.png');
+const STICKER_IDLE_TRANSITION = { ease: 'easeInOut', repeat: Infinity, repeatType: 'mirror' } as const;
+const STICKER_TAP_SPRING = { type: 'spring', stiffness: 480, damping: 20 } as const;
+const STICKER_GESTURES = {
+  hovered: { scale: 1.08 },
+  pressed: { scale: 0.86, rotate: 10 },
+};
 
 // Trace the ink edge of each 240 × 240 sprite cell so the cutout follows the theme.
 const PROFILE_STICKERS = [
@@ -72,6 +78,7 @@ const PROFILE_STICKERS = [
     label: 'Перец и пламя',
     offset: [0, 0],
     scatter: { x: -32, y: 90, rotate: -14 },
+    float: { y: [-3, 4], rotate: [-2.5, 2], duration: 3.6 },
     contour: `M124 23 L136 25 127 40 127 60 134 70 156 85 160 98 168 98 169 87 161 74
       149 68 149 61 164 51 175 52 185 59 192 74 189 103 203 115 207 135 199 142
       193 163 182 181 156 207 135 218 116 223 78 222 48 208 31 185 36 173 66 179
@@ -92,6 +99,7 @@ const PROFILE_STICKERS = [
     label: 'Бомбочка с искрой',
     offset: [240, 0],
     scatter: { x: 43, y: 83, rotate: 12 },
+    float: { y: [3, -4], rotate: [2, -3], duration: 4.1 },
     contour: `M150 18 L156 20 168 51 203 36 204 42 188 70 213 77 216 83 187 93
       200 119 199 124 169 110 159 136 154 132 148 111 138 118 133 116 135 98
       126 104 123 110 132 119 129 130 143 145 149 162 146 194 127 219 111 228
@@ -103,9 +111,17 @@ const PROFILE_STICKERS = [
         <path d="M153 27 165 55 196 43 181 72 207 81 182 91 194 117 168 104 156 125
           149 104 140 110 139 93 118 92 126 85 101 77 129 69 114 42 143 55Z"
           fill="#EF4338" stroke="#111318" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M154 53 159 69 177 60 167 78 184 83 166 89 173 105 157 96 152 109
-          149 93 133 95 143 84 127 78 145 75 138 61 151 69Z" fill="#FFD65A" />
-        <path d="M154 70 157 80 167 82 157 87 154 97 151 87 142 84 151 80Z" fill="#FFF2C9" />
+        <motion.g
+          className="profile-sticker-fuse"
+          variants={{
+            still: { scale: 1 },
+            floating: { scale: [0.94, 1.1], transition: { ...STICKER_IDLE_TRANSITION, duration: 1.25 } },
+          }}
+        >
+          <path d="M154 53 159 69 177 60 167 78 184 83 166 89 173 105 157 96 152 109
+            149 93 133 95 143 84 127 78 145 75 138 61 151 69Z" fill="#FFD65A" />
+          <path d="M154 70 157 80 167 82 157 87 154 97 151 87 142 84 151 80Z" fill="#FFF2C9" />
+        </motion.g>
       </>
     ),
   },
@@ -114,6 +130,7 @@ const PROFILE_STICKERS = [
     label: 'Рука с коктейлем',
     offset: [0, 240],
     scatter: { x: -47, y: 28, rotate: 10 },
+    float: { y: [-4, 3], rotate: [-2, 2.5], duration: 4.4 },
     contour: `M125 22 L175 25 193 31 198 37 196 54 187 71 170 86 143 99 159 105
       166 115 165 127 158 133 164 139 165 151 159 159 144 162 145 189 169 196
       174 208 154 217 118 218 100 214 96 210 98 200 95 200 78 221 67 222 54 216
@@ -132,6 +149,7 @@ const PROFILE_STICKERS = [
     label: 'Цветные блоки',
     offset: [240, 240],
     scatter: { x: 38, y: 49, rotate: -12 },
+    float: { y: [2.5, -3.5], rotate: [1.5, -2], duration: 3.8 },
     contour: `M83 28 L164 29 185 44 191 61 187 81 170 96 183 107 189 119 190 135
       184 150 172 161 159 166 139 165 122 153 120 205 108 220 91 227 76 227
       61 221 51 211 46 196 51 176 65 162 49 149 44 125 52 107 66 95 50 82
@@ -160,12 +178,10 @@ interface ProfileStickerProps {
   clipId: string;
   scrollY: MotionValue<number>;
   reduceMotion: boolean;
-  onTap: (artwork: SVGSVGElement | null) => void;
 }
 
-const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scrollY, reduceMotion, onTap }) => {
-  const { id, label, offset: [spriteX, spriteY], contour, detail, scatter } = sticker;
-  const artworkRef = useRef<SVGSVGElement>(null);
+const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scrollY, reduceMotion }) => {
+  const { id, label, offset: [spriteX, spriteY], contour, detail, scatter, float } = sticker;
   const x = useTransform(scrollY, STICKER_SCROLL_RANGE, [0, scatter.x]);
   // The upper pair offsets most of the native scroll so it clears the navbar while fading.
   const y = useTransform(scrollY, STICKER_SCROLL_RANGE, [0, scatter.y]);
@@ -180,20 +196,42 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
       className={`profile-sticker profile-sticker--${id}`}
       aria-label={label}
       style={reduceMotion ? { opacity, visibility } : { x, y, rotate, scale, opacity, visibility }}
-      onClick={() => onTap(artworkRef.current)}
+      initial="still"
+      animate={reduceMotion ? 'still' : 'floating'}
+      whileHover={reduceMotion ? undefined : 'hovered'}
+      whileTap={reduceMotion ? undefined : 'pressed'}
+      onClick={() => navigator.vibrate?.(8)}
     >
-      <svg ref={artworkRef} viewBox="0 0 240 240" aria-hidden="true" focusable="false">
-        <defs>
-          <clipPath id={clipId}>
-            <path d={contour} />
-          </clipPath>
-        </defs>
-        <path className="profile-sticker-cutout" d={contour} vectorEffect="non-scaling-stroke" />
-        <g clipPath={`url(#${clipId})`}>
-          <image href={PROFILE_STICKER_SPRITE} x={-spriteX} y={-spriteY} width={480} height={480} />
-          {detail}
-        </g>
-      </svg>
+      <motion.div
+        className="profile-sticker-float"
+        variants={{
+          still: { y: 0, rotate: 0 },
+          floating: {
+            y: [...float.y],
+            rotate: [...float.rotate],
+            transition: { ...STICKER_IDLE_TRANSITION, duration: float.duration },
+          },
+        }}
+      >
+        <motion.svg
+          viewBox="0 0 240 240"
+          aria-hidden="true"
+          focusable="false"
+          variants={STICKER_GESTURES}
+          transition={STICKER_TAP_SPRING}
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <path d={contour} />
+            </clipPath>
+          </defs>
+          <path className="profile-sticker-cutout" d={contour} vectorEffect="non-scaling-stroke" />
+          <g clipPath={`url(#${clipId})`}>
+            <image href={PROFILE_STICKER_SPRITE} x={-spriteX} y={-spriteY} width={480} height={480} />
+            {detail}
+          </g>
+        </motion.svg>
+      </motion.div>
     </motion.button>
   );
 };
@@ -292,8 +330,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (hasContrast !== hasTopbarBackdrop) setHasTopbarBackdrop(hasContrast);
   });
 
-  const playTap = (target: HTMLElement | SVGSVGElement | null, direction: number) => {
-    if (reduceMotion || !target) return;
+  const playTap = (target: HTMLElement, direction: number) => {
+    if (reduceMotion) return;
 
     void animateTap([
       [target, { scale: 0.9, rotate: -8 * direction }, { type: 'spring', duration: 0.1, bounce: 0 }],
@@ -446,14 +484,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </motion.div>
             </motion.div>
 
-            {PROFILE_STICKERS.map((sticker, index) => (
+            {PROFILE_STICKERS.map((sticker) => (
               <ProfileSticker
                 key={sticker.id}
                 sticker={sticker}
                 clipId={`${stickerClipPrefix}-${sticker.id}`}
                 scrollY={scrollY}
                 reduceMotion={reduceMotion}
-                onTap={(artwork) => playTap(artwork, index % 2 === 0 ? 1 : -1)}
               />
             ))}
           </div>
