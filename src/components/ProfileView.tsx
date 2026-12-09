@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { LayoutGroup, motion, useAnimate, useReducedMotion } from 'framer-motion';
-import { ASSETS } from '../data/assets';
+import { ASSETS, assetUrl } from '../data/assets';
 import { MOOD_OPTIONS } from '../data/mockData';
 import { AppModeConfig } from '../types';
 import { PhotoViewer } from './ChatView';
@@ -9,12 +9,10 @@ import {
   BellIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  CocktailIcon,
   CoffeeIcon,
   CopyIcon,
   DesignIcon,
   FilmIcon,
-  FlameIcon,
   FolderIcon,
   HeadphonesIcon,
   IdBadgeIcon,
@@ -57,11 +55,68 @@ interface ProfileViewProps {
 
 type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | null;
 
+const PROFILE_STICKER_SPRITE = assetUrl('assets/profile/stickers.png');
+
+// Trace the ink edge of each 240 × 240 sprite cell so the cutout follows the theme.
 const PROFILE_STICKERS = [
-  { id: 'chili', label: 'Пламя', Icon: FlameIcon },
-  { id: 'spark', label: 'Искра', Icon: SparkIcon },
-  { id: 'cocktail', label: 'Коктейль', Icon: CocktailIcon },
-  { id: 'design', label: 'Цветные блоки', Icon: DesignIcon },
+  {
+    id: 'chili',
+    label: 'Перец и пламя',
+    offset: [0, 0],
+    contour: `M124 23 L136 25 127 40 127 60 134 70 156 85 160 98 168 98 169 87 161 74
+      149 68 149 61 164 51 175 52 185 59 192 74 189 103 203 115 207 135 199 142
+      193 163 182 181 156 207 135 218 116 223 78 222 48 208 31 185 36 173 66 179
+      57 159 68 162 68 158 45 136 42 111 53 88 67 74 71 75 74 93 80 94 84 90
+      84 61 89 48 103 33 Z`,
+    detail: null,
+  },
+  {
+    id: 'spark',
+    label: 'Бомбочка с искрой',
+    offset: [240, 0],
+    contour: `M150 18 L156 20 168 51 203 36 204 42 188 70 213 77 216 83 187 93
+      200 119 199 124 169 110 159 136 154 132 148 111 138 118 133 116 135 98
+      126 104 123 110 132 119 129 130 143 145 149 162 146 194 127 219 111 228
+      100 231 70 229 53 220 39 204 31 179 34 158 41 144 56 128 84 117 92 103
+      104 103 115 88 91 79 93 74 121 66 107 36 113 34 140 50 Z`,
+    detail: <path d="M46 187 C57 210 86 220 113 212 C92 228 57 219 46 187Z" fill="#8d5ac7" />,
+  },
+  {
+    id: 'cocktail',
+    label: 'Рука с коктейлем',
+    offset: [0, 240],
+    contour: `M125 22 L175 25 193 31 198 37 196 54 187 71 170 86 143 99 159 105
+      166 115 165 127 158 133 164 139 165 151 159 159 144 162 145 189 169 196
+      174 208 154 217 118 218 100 214 96 210 98 200 95 200 78 221 67 222 54 216
+      41 204 34 190 34 177 44 164 60 156 65 133 81 114 99 105 124 103 121 96
+      97 87 83 75 73 58 70 37 85 27 Z`,
+    detail: (
+      <g transform="translate(161 46) rotate(-17)">
+        <path d="M-23 0 H23 A23 19 0 0 1 -23 0Z" fill="#81cf36" stroke="#172715" strokeWidth="5" />
+        <path d="M-15 3 H15 A15 11 0 0 1 -15 3Z" fill="#e2f5a0" />
+        <path d="M0 3 V14 M0 3 L-9 10 M0 3 L9 10" fill="none" stroke="#588d38" strokeWidth="2.5" />
+      </g>
+    ),
+  },
+  {
+    id: 'design',
+    label: 'Цветные блоки',
+    offset: [240, 240],
+    contour: `M83 28 L164 29 185 44 191 61 187 81 170 96 183 107 189 119 190 135
+      184 150 172 161 159 166 139 165 122 153 120 205 108 220 91 227 76 227
+      61 221 51 211 46 196 51 176 65 162 49 149 44 125 52 107 66 95 50 82
+      46 58 57 38 68 31 Z`,
+    detail: (
+      <>
+        <path d="M117 34 H81 C65 34 53 47 53 63 C53 79 66 92 82 92 H117Z" fill="#F24E1E" />
+        <path d="M116 98 H82 C65 98 50 111 50 130 C50 148 65 162 82 162 H116Z" fill="#A259FF" />
+        <ellipse cx="151" cy="130" rx="33" ry="31" fill="#1ABCFE" />
+        <path d="M116 166 H83 C66 166 51 179 51 196 C51 212 65 224 82 224 C101 224 116 211 116 193Z" fill="#0ACF83" />
+        <path d="M64 53 Q69 45 82 44 M61 120 Q66 110 79 108 M133 116 Q139 107 151 107 M62 187 Q68 176 82 175"
+          fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" opacity=".55" />
+      </>
+    ),
+  },
 ] as const;
 
 const PROFILE_INTERESTS = [
@@ -111,6 +166,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [memoryIndex, setMemoryIndex] = useState<number | null>(null);
   const memoriesTitleId = useId();
   const moodOptionsId = useId();
+  const stickerClipPrefix = useId();
   const moodButtonRef = useRef<HTMLButtonElement>(null);
   const [stickerScope, animateSticker] = useAnimate<HTMLDivElement>();
   const reduceMotion = useReducedMotion();
@@ -164,24 +220,39 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <img src={ASSETS.profileAvatar} alt="" />
             </motion.div>
 
-            {PROFILE_STICKERS.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={`profile-sticker profile-sticker--${id}`}
-                aria-label={label}
-                onClick={(event) => {
-                  if (reduceMotion) return;
-                  void animateSticker(
-                    event.currentTarget,
-                    { scale: [1, 0.92, 1.1, 1], rotate: [0, -5, 6, 0] },
-                    { duration: 0.42, times: [0, 0.2, 0.52, 1] },
-                  );
-                }}
-              >
-                <Icon size={38} />
-              </button>
-            ))}
+            {PROFILE_STICKERS.map(({ id, label, offset: [x, y], contour, detail }) => {
+              const clipId = `${stickerClipPrefix}-${id}`;
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`profile-sticker profile-sticker--${id}`}
+                  aria-label={label}
+                  onClick={(event) => {
+                    if (reduceMotion) return;
+                    void animateSticker(
+                      event.currentTarget,
+                      { scale: [1, 0.92, 1.1, 1], rotate: [0, -5, 6, 0] },
+                      { duration: 0.42, times: [0, 0.2, 0.52, 1] },
+                    );
+                  }}
+                >
+                  <svg viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+                    <defs>
+                      <clipPath id={clipId}>
+                        <path d={contour} />
+                      </clipPath>
+                    </defs>
+                    <path className="profile-sticker-cutout" d={contour} vectorEffect="non-scaling-stroke" />
+                    <g clipPath={`url(#${clipId})`}>
+                      <image href={PROFILE_STICKER_SPRITE} x={-x} y={-y} width={480} height={480} />
+                      {detail}
+                    </g>
+                  </svg>
+                </button>
+              );
+            })}
           </div>
         </div>
 

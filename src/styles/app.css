@@ -3100,50 +3100,51 @@ button {
 .profile-sticker {
   position: absolute;
   z-index: 2;
-  width: var(--sticker-size);
+  width: 44px;
   aspect-ratio: 1;
   border-radius: 20%;
   pointer-events: auto;
-  display: grid;
-  place-items: center;
+}
+
+.profile-sticker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.profile-sticker-cutout {
+  fill: var(--bg-surface);
+  stroke: var(--bg-surface);
+  /* Half of the stroke sits outside the artwork's clipping path. */
+  stroke-width: 7px;
+  stroke-linejoin: round;
 }
 
 .profile-sticker--chili {
-  --sticker-size: 82px;
-  top: 94px;
-  left: 7%;
+  top: 113px;
+  left: max(0px, 50% - 104px);
   rotate: -10deg;
-  color: #a6264c;
 }
 
 .profile-sticker--spark {
-  --sticker-size: 70px;
-  top: 104px;
-  right: 7%;
+  top: 118px;
+  right: max(0px, 50% - 104px);
   rotate: 12deg;
-  color: #79399e;
 }
 
 .profile-sticker--cocktail {
-  --sticker-size: 74px;
-  top: 170px;
-  left: 1%;
+  width: 46px;
+  top: 176px;
+  left: max(0px, 50% - 114px);
   rotate: -8deg;
-  color: #075c60;
 }
 
 .profile-sticker--design {
-  --sticker-size: 71px;
-  top: 174px;
-  right: 2%;
+  top: 181px;
+  right: max(0px, 50% - 112px);
   rotate: 8deg;
-  color: #45339a;
 }
-
-[data-theme='dark'] .profile-sticker--chili { color: #ff91ac; }
-[data-theme='dark'] .profile-sticker--spark { color: #ffc57b; }
-[data-theme='dark'] .profile-sticker--cocktail { color: #70dcba; }
-[data-theme='dark'] .profile-sticker--design { color: #b2a8ff; }
 
 .profile-identity {
   padding: 43px 10px 0;
