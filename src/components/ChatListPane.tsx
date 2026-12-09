@@ -736,7 +736,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
 
             <TactileActionButton
               icon={PlusIcon}
-              accent="emerald"
+              className="chatlist-create"
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setPlusMenuAnchor({ x: rect.left + rect.width / 2, y: rect.bottom + 6 });

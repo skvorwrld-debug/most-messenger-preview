@@ -259,8 +259,14 @@ button {
    CHAT LIST HEADER & QUICK CONTACTS
    =========================== */
 
+.chatlist-top,
+.profile-topbar {
+  --mode-header-gutter: 16px;
+  --mode-header-title-max-width: 126px;
+}
+
 .chatlist-top {
-  padding: calc(var(--safe-top, 50px) + 4px) 16px 10px;
+  padding: calc(var(--safe-top, 50px) + 4px) var(--mode-header-gutter) 10px;
   background: var(--bg-canvas);
   flex-shrink: 0;
   position: relative;
@@ -275,15 +281,18 @@ button {
   min-height: 40px;
 }
 
-.chatlist-top .chatlist-header > .mode-trigger {
+.chatlist-header > .mode-trigger {
   justify-self: start;
-  justify-content: flex-start;
-  min-width: 0;
-  max-width: 126px;
-  white-space: nowrap;
 }
 
-.chatlist-header > .mode-trigger > span:not(.mode-trigger-chevron) {
+.chatlist-header > .mode-trigger,
+.profile-topbar-mode > .mode-trigger {
+  min-width: 0;
+  max-width: var(--mode-header-title-max-width);
+}
+
+.chatlist-header > .mode-trigger > span:not(.mode-trigger-chevron),
+.profile-topbar-mode > .mode-trigger > span:not(.mode-trigger-chevron) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -365,23 +374,25 @@ button {
   z-index: 2;
 }
 
-.chatlist-header > .tactile-action-btn {
+.chatlist-header > .chatlist-create {
   grid-column: 3;
   justify-self: end;
 }
 
+.chatlist-header > .chatlist-create,
+.chatlist-header > .chatlist-create:enabled:hover {
+  color: var(--ink-heading);
+}
+
 @media (max-width: 380px) {
-  .chatlist-top {
-    padding-inline: 8px;
+  .chatlist-top,
+  .profile-topbar {
+    --mode-header-gutter: 8px;
+    --mode-header-title-max-width: 116px;
   }
 
   .chatlist-header {
     column-gap: 8px;
-  }
-
-  .chatlist-top .chatlist-header > .mode-trigger {
-    font-size: 19px;
-    max-width: 116px;
   }
 }
 
@@ -3743,13 +3754,11 @@ button {
   width: max-content;
   min-width: 0;
   justify-self: start;
+  margin-inline-start: calc(var(--mode-header-gutter) - var(--profile-topbar-gutter));
 }
 
 .profile-view .profile-topbar .profile-topbar-mode .mode-trigger {
   color: inherit !important;
-  font-size: 15px !important;
-  line-height: 20px !important;
-  letter-spacing: normal !important;
 }
 
 .profile-topbar .mode-trigger-chevron,
