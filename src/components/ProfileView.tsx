@@ -57,6 +57,7 @@ type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | null;
 
 const PROFILE_STICKER_SPRITE = assetUrl('assets/profile/stickers.png');
 const STICKER_IDLE_TRANSITION = { ease: 'easeInOut', repeat: Infinity, repeatType: 'mirror' } as const;
+const STICKER_FLOAT_DISTANCE = 2.5;
 const STICKER_TAP_SPRING = { type: 'spring', stiffness: 480, damping: 20 } as const;
 const STICKER_GESTURES = {
   hovered: { scale: 1.08 },
@@ -70,7 +71,7 @@ const PROFILE_STICKERS = [
     label: 'Перец и пламя',
     offset: [0, 0],
     scatter: { x: -32, y: 90, rotate: -14 },
-    float: { y: [-3, 4], rotate: [-2.5, 2], duration: 3.6 },
+    floatDirection: -1,
     contour: `M124 23 L136 25 127 40 127 60 134 70 156 85 160 98 168 98 169 87 161 74
       149 68 149 61 164 51 175 52 185 59 192 74 189 103 203 115 207 135 199 142
       193 163 182 181 156 207 135 218 116 223 78 222 48 208 31 185 36 173 66 179
@@ -91,7 +92,7 @@ const PROFILE_STICKERS = [
     label: 'Бомбочка с искрой',
     offset: [240, 0],
     scatter: { x: 43, y: 83, rotate: 12 },
-    float: { y: [3, -4], rotate: [2, -3], duration: 4.1 },
+    floatDirection: -1,
     contour: `M150 18 L156 20 168 51 203 36 204 42 188 70 213 77 216 83 187 93
       200 119 199 124 169 110 159 136 154 132 148 111 138 118 133 116 135 98
       126 104 123 110 132 119 129 130 143 145 149 162 146 194 127 219 111 228
@@ -122,7 +123,7 @@ const PROFILE_STICKERS = [
     label: 'Рука с коктейлем',
     offset: [0, 240],
     scatter: { x: -47, y: 28, rotate: 10 },
-    float: { y: [-4, 3], rotate: [-2, 2.5], duration: 4.4 },
+    floatDirection: 1,
     contour: `M125 22 L175 25 193 31 198 37 196 54 187 71 170 86 143 99 159 105
       166 115 165 127 158 133 164 139 165 151 159 159 144 162 145 189 169 196
       174 208 154 217 118 218 100 214 96 210 98 200 95 200 78 221 67 222 54 216
@@ -141,7 +142,7 @@ const PROFILE_STICKERS = [
     label: 'Цветные блоки',
     offset: [240, 240],
     scatter: { x: 38, y: 49, rotate: -12 },
-    float: { y: [2.5, -3.5], rotate: [1.5, -2], duration: 3.8 },
+    floatDirection: 1,
     contour: `M83 28 L164 29 185 44 191 61 187 81 170 96 183 107 189 119 190 135
       184 150 172 161 159 166 139 165 122 153 120 205 108 220 91 227 76 227
       61 221 51 211 46 196 51 176 65 162 49 149 44 125 52 107 66 95 50 82
@@ -173,7 +174,8 @@ interface ProfileStickerProps {
 }
 
 const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scrollY, reduceMotion }) => {
-  const { id, label, offset: [spriteX, spriteY], contour, detail, scatter, float } = sticker;
+  const { id, label, offset: [spriteX, spriteY], contour, detail, scatter, floatDirection } = sticker;
+  const floatY = floatDirection * STICKER_FLOAT_DISTANCE;
   const x = useTransform(scrollY, STICKER_SCROLL_RANGE, [0, scatter.x]);
   // The upper pair offsets most of the native scroll so it clears the navbar while fading.
   const y = useTransform(scrollY, STICKER_SCROLL_RANGE, [0, scatter.y]);
@@ -197,11 +199,10 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
       <motion.div
         className="profile-sticker-float"
         variants={{
-          still: { y: 0, rotate: 0 },
+          still: { y: 0 },
           floating: {
-            y: [...float.y],
-            rotate: [...float.rotate],
-            transition: { ...STICKER_IDLE_TRANSITION, duration: float.duration },
+            y: [0, floatY, 0, -floatY, 0],
+            transition: { ease: ['easeOut', 'easeIn', 'easeOut', 'easeIn'], duration: 8, repeat: Infinity },
           },
         }}
       >
@@ -227,6 +228,13 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
     </motion.button>
   );
 };
+
+const PROFILE_INTERESTS = [
+  { color: 'lilac', symbol: '✦', label: '24' },
+  { color: 'amber', symbol: '🐾', label: 'Люблю собак' },
+  { color: 'blue', symbol: '❖', label: 'Дизайн' },
+  { color: 'pink', symbol: '♪', label: 'Музыка' },
+] as const;
 
 const PROFILE_SKY_MOODS = ['sunny', 'storm', 'sunset', 'night'] as const;
 type ProfileWeather = (typeof PROFILE_SKY_MOODS)[number] | 'rainy';
@@ -534,6 +542,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="profile-status-label">{status.text}</span>
             <ChevronDownIcon size={14} className="profile-status-chevron" />
           </button>
+          <ul className="profile-interests" aria-label="Интересы" role="list">
+            {PROFILE_INTERESTS.map(({ color, symbol, label }) => (
+              <li key={color} className={`profile-interest profile-interest--${color}`}>
+                <span aria-hidden="true">{symbol}</span> {label}
+              </li>
+            ))}
+          </ul>
         </header>
 
         <section className="profile-memories" aria-labelledby={memoriesTitleId}>
