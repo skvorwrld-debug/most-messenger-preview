@@ -1,7 +1,6 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import React, { useId } from 'react';
+import { useAnimate } from 'framer-motion';
 import { BottomTab } from '../types';
-import { TabChatsIcon, TabFeedIcon, UserIcon } from './Icons';
 
 interface BottomDockProps {
   bottomTab: BottomTab;
@@ -9,113 +8,115 @@ interface BottomDockProps {
   onSelectBottomTab: (tab: BottomTab) => void;
 }
 
-const tabs = [
-  { id: 'feed', label: 'Лента', Icon: TabFeedIcon },
-  { id: 'chats', label: 'Чаты', Icon: TabChatsIcon },
-  { id: 'profile', label: 'Профиль', Icon: UserIcon },
-] as const;
-
-const dockSpring = { type: 'spring', stiffness: 380, damping: 28, mass: 0.75 } as const;
-const iconSpring = { type: 'spring', stiffness: 420, damping: 26 } as const;
-
-function wavePath(width: number, cx: number) {
-  const radius = Math.min(56, width / (tabs.length * 2) - 4);
-  const shoulder = radius * 0.55;
-
-  return `M 0 24.5 H ${cx - radius}
-    C ${cx - shoulder} 24.5 ${cx - shoulder} 1.5 ${cx} 1.5
-    C ${cx + shoulder} 1.5 ${cx + shoulder} 24.5 ${cx + radius} 24.5
-    H ${width}`;
+interface DockTab {
+  id: BottomTab;
+  label: string;
+  shape: string;
+  back?: string;
+  detail?: string;
 }
 
-export const BottomDock: React.FC<BottomDockProps> = ({ bottomTab, unreadCount, onSelectBottomTab }) => {
-  const reducedMotion = useReducedMotion();
-  const dockRef = useRef<HTMLElement>(null);
-  const [width, setWidth] = useState(0);
-  const activeCenter = (tabs.findIndex(({ id }) => id === bottomTab) + 0.5) / tabs.length;
-  const center = useSpring(activeCenter, dockSpring);
-  const edge = useTransform(() => wavePath(width, center.get() * width));
+const tabs: DockTab[] = [
+  {
+    id: 'feed',
+    label: 'Лента',
+    shape: 'M9 3.5h8.5A2.5 2.5 0 0 1 20 6v10.5a2.5 2.5 0 0 1-2.5 2.5H9a2.5 2.5 0 0 1-2.5-2.5V6A2.5 2.5 0 0 1 9 3.5Z',
+    back: 'M3 8v10.5A3.5 3.5 0 0 0 6.5 22H15',
+    detail: 'M10 9h6.5M10 13.5h4.5',
+  },
+  {
+    id: 'chats',
+    label: 'Чаты',
+    shape: 'M11 4h6a4 4 0 0 1 4 4v4.5a4 4 0 0 1-4 4h-.5v3l-4-3H11a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z',
+    back: 'M3.8 8.5a3.5 3.5 0 0 0-1.3 2.7v5.3A3.5 3.5 0 0 0 6 20h4',
+    detail: 'M10.5 10.25h.1M14 10.25h.1M17.5 10.25h.1',
+  },
+  {
+    id: 'profile',
+    label: 'Профиль',
+    shape: 'M12 3.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 14c4.2 0 7.5 2.15 7.5 5.25a1.25 1.25 0 0 1-1.25 1.25H5.75a1.25 1.25 0 0 1-1.25-1.25C4.5 16.15 7.8 14 12 14Z',
+  },
+];
 
-  useLayoutEffect(() => {
-    const dock = dockRef.current;
-    if (!dock) return;
+const iconSpring = { type: 'spring', stiffness: 520, damping: 24 } as const;
 
-    setWidth(dock.clientWidth);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(dock);
-    return () => observer.disconnect();
-  }, []);
+interface DockButtonProps {
+  tab: DockTab;
+  active: boolean;
+  unreadCount: number;
+  onSelect: BottomDockProps['onSelectBottomTab'];
+}
 
-  useLayoutEffect(() => {
-    if (reducedMotion) {
-      center.jump(activeCenter);
-    } else {
-      center.set(activeCenter);
+function DockButton({ tab, active, unreadCount, onSelect }: DockButtonProps) {
+  const { id, label, shape, back, detail } = tab;
+  const clipId = useId();
+  const [icon, animate] = useAnimate<HTMLSpanElement>();
+  const showUnread = id === 'chats' && unreadCount > 0;
+
+  function handleClick() {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion && icon.current) {
+      animate([
+        [icon.current, { scale: [null, 0.84] }, { duration: 0.07, ease: 'easeOut' }],
+        [icon.current, { scale: [0.84, 1.1] }, { duration: 0.11, ease: 'easeOut' }],
+        [icon.current, { scale: [1.1, 1] }, iconSpring],
+      ]);
     }
-  }, [activeCenter, center, reducedMotion]);
-
-  const iconTransition = reducedMotion ? { duration: 0 } : iconSpring;
+    onSelect(id);
+  }
 
   return (
-    <nav ref={dockRef} className="bottom-dock" aria-label="Основная навигация">
-      <svg className="dock-wave" aria-hidden="true" focusable="false">
-        {width > 0 && (
-          <>
-            <motion.path d={edge} className="dock-wave-fill" />
-            <motion.path d={edge} className="dock-wave-stroke" />
-          </>
+    <button
+      type="button"
+      className="dock-tab"
+      aria-current={active ? 'page' : undefined}
+      aria-label={showUnread ? `${label}, непрочитанных сообщений: ${unreadCount}` : label}
+      onClick={handleClick}
+    >
+      <span ref={icon} className="dock-icon" aria-hidden="true">
+        <svg
+          width="26"
+          height="26"
+          viewBox="-1 -1 26 26"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          focusable="false"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect className="dock-icon-reveal" x="-1" y="-1" width="26" height="26" />
+            </clipPath>
+          </defs>
+          {back && <path d={back} />}
+          <path d={shape} />
+          {detail && <path d={detail} />}
+          <g className="dock-icon-fill" clipPath={`url(#${clipId})`}>
+            {back && <path d={back} />}
+            <path d={shape} fill="currentColor" />
+            {detail && <path d={detail} className="dock-icon-detail" />}
+          </g>
+        </svg>
+        {showUnread && (
+          <span className="dock-unread-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
         )}
-      </svg>
-      {tabs.map(({ id, label, Icon }) => {
-        const active = bottomTab === id;
-        const showUnread = id === 'chats' && unreadCount > 0;
-
-        return (
-          <button
-            key={id}
-            type="button"
-            className="dock-tab"
-            aria-current={active ? 'page' : undefined}
-            aria-label={showUnread ? `${label}, непрочитанных сообщений: ${unreadCount}` : undefined}
-            onClick={() => onSelectBottomTab(id)}
-          >
-            <motion.span
-              className="dock-icon"
-              aria-hidden="true"
-              initial={false}
-              animate={{ y: active ? -8 : 16 }}
-              transition={iconTransition}
-            >
-              <motion.span
-                className="dock-icon-glyph"
-                initial={false}
-                animate={{ scale: active ? 1.32 : 1, rotate: active && !reducedMotion ? [-6, 3, 0] : 0 }}
-                transition={{ scale: iconTransition, rotate: { duration: reducedMotion ? 0 : 0.34, ease: 'easeOut' } }}
-              >
-                <Icon size={24} strokeWidth={active ? 2.6 : 2.2} />
-              </motion.span>
-              {showUnread && (
-                <motion.span
-                  className="dock-unread-badge"
-                  initial={false}
-                  animate={{ x: active ? 4 : 0, y: active ? -4 : 0 }}
-                  transition={iconTransition}
-                >
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </motion.span>
-              )}
-            </motion.span>
-            <motion.span
-              className="dock-label"
-              initial={false}
-              animate={{ y: active ? -18 : 4 }}
-              transition={iconTransition}
-            >
-              {label}
-            </motion.span>
-          </button>
-        );
-      })}
-    </nav>
+      </span>
+    </button>
   );
-};
+}
+
+export const BottomDock: React.FC<BottomDockProps> = ({ bottomTab, unreadCount, onSelectBottomTab }) => (
+  <nav className="bottom-dock" aria-label="Основная навигация">
+    {tabs.map((tab) => (
+      <DockButton
+        key={tab.id}
+        tab={tab}
+        active={bottomTab === tab.id}
+        unreadCount={unreadCount}
+        onSelect={onSelectBottomTab}
+      />
+    ))}
+  </nav>
+);
