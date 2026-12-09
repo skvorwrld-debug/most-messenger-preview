@@ -1302,6 +1302,7 @@ function AppContent() {
           theme={theme}
           onCycleTheme={handleCycleTheme}
           onOpenModeModal={() => setModeModalOpen(true)}
+          onOpenAgentMenu={() => setAgentMenuOpen(true)}
           onStartCall={() => startCall()}
           onNotify={notify}
         />

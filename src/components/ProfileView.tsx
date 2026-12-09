@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { LayoutGroup, motion, useAnimate, useReducedMotion } from 'framer-motion';
 import { ASSETS } from '../data/assets';
 import { MOOD_OPTIONS } from '../data/mockData';
 import { AppModeConfig } from '../types';
+import { PhotoViewer } from './ChatView';
 import {
   BellIcon,
   ChevronDownIcon,
@@ -35,11 +36,33 @@ interface ProfileViewProps {
   theme: 'system' | 'light' | 'dark';
   onCycleTheme: () => void;
   onOpenModeModal: () => void;
+  onOpenAgentMenu: () => void;
   onStartCall: () => void;
   onNotify: (msg: string) => void;
 }
 
 type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | null;
+
+const PROFILE_STICKERS = [
+  { id: 'chili', label: 'Перец и пламя' },
+  { id: 'spark', label: 'Бомбочка с искрой' },
+  { id: 'cocktail', label: 'Рука с коктейлем' },
+  { id: 'design', label: 'Цветные блоки' },
+] as const;
+
+const PROFILE_INTERESTS = [
+  { color: 'lilac', icon: '✦', label: '24' },
+  { color: 'amber', icon: '🐾', label: 'Люблю собак' },
+  { color: 'blue', icon: '❖', label: 'Дизайн' },
+  { color: 'pink', icon: '♪', label: 'Музыка' },
+] as const;
+
+const PROFILE_MEMORIES = [
+  { src: ASSETS.feedCoffee, label: 'Кофе' },
+  { src: ASSETS.feedMountains, label: 'Горы' },
+  { src: ASSETS.feedFashion, label: 'Уличная мода' },
+] as const;
+const PROFILE_MEMORY_PHOTOS = PROFILE_MEMORIES.map(({ src }) => src);
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   mode,
@@ -49,6 +72,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   theme,
   onCycleTheme,
   onOpenModeModal,
+  onOpenAgentMenu,
   onStartCall,
   onNotify,
 }) => {
@@ -56,6 +80,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [moodOpen, setMoodOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<ContextPoint | null>(null);
   const [settingsSheet, setSettingsSheet] = useState<SettingsSheetKind>(null);
+  const [memoryIndex, setMemoryIndex] = useState<number | null>(null);
+  const memoriesTitleId = useId();
+  const moodOptionsId = useId();
+  const moodButtonRef = useRef<HTMLButtonElement>(null);
+  const [stickerScope, animateSticker] = useAnimate<HTMLDivElement>();
+  const reduceMotion = useReducedMotion();
 
   // Interactive toggles inside Settings Bottom Sheets
   const [callPresenceVisible, setCallPresenceVisible] = useState(true);
@@ -73,11 +103,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="screen-column-root">
       <div className="profile-view">
-        <div className="profile-hero" style={{ paddingTop: 0, paddingBottom: 20 }}>
-          <div
-            className="profile-hero-topbar"
-            style={{ paddingTop: 'calc(var(--safe-top, 50px) + 4px)', marginBottom: 12 }}
-          >
+        <div className="profile-hero">
+          <div className="profile-hero-topbar">
             <ModeHeaderTrigger
               label={mode.label}
               open={modeModalOpen}
@@ -94,102 +121,178 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setMenuAnchor({ x: rect.right - 12, y: rect.bottom + 6 });
               }}
               aria-label="Дополнительно"
+              aria-expanded={Boolean(menuAnchor)}
               title="Меню профиля"
             >
-              <MoreHorizontalIcon size={20} />
+              <MoreHorizontalIcon size={18} />
             </motion.button>
           </div>
 
-          <motion.div
-            key={mode.id}
-            className="profile-avatar-wrap"
-            initial={{ scale: 0.92, opacity: 0.7 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={IOS_POPOVER_SPRING}
-          >
-            <img
-              src={ASSETS.profileAvatar}
-              alt={mode.profileName}
-              className="avatar-img-crop"
-              style={{ width: '100%', height: '163.17%', left: '-0.04%', top: '0.08%' }}
-            />
-          </motion.div>
+          <div className="profile-hero-art" ref={stickerScope}>
+            <motion.div
+              key={mode.id}
+              className="profile-avatar-wrap"
+              initial={reduceMotion ? false : { scale: 0.94, opacity: 0.7 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={IOS_POPOVER_SPRING}
+            >
+              <img src={ASSETS.profileAvatar} alt="" />
+            </motion.div>
 
+            {PROFILE_STICKERS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className={`profile-sticker profile-sticker--${id}`}
+                aria-label={label}
+                onClick={(event) => {
+                  if (reduceMotion) return;
+                  void animateSticker(
+                    event.currentTarget,
+                    { scale: [1, 0.92, 1.1, 1], rotate: [0, -5, 6, 0] },
+                    { duration: 0.42, times: [0, 0.2, 0.52, 1] },
+                  );
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <header className="profile-identity">
           <motion.h1
             key={`name-${mode.id}`}
             className="profile-name"
-            initial={{ opacity: 0, y: 4 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
           >
             {mode.profileName}
           </motion.h1>
+          <p className="profile-stats">345 контактов · 28 общих чатов</p>
+          <p className="profile-bio">Дизайн интерфейсов · Путешествия и кино</p>
+          <ul className="profile-interests" aria-label="Интересы">
+            {PROFILE_INTERESTS.map(({ color, icon, label }) => (
+              <li key={color} className={`profile-interest profile-interest--${color}`}>
+                <span aria-hidden="true">{icon}</span>{label}
+              </li>
+            ))}
+          </ul>
+        </header>
 
-          <div className="mood-anchor-wrap">
-          {moodOpen && <div className="mood-backdrop-dismiss" onClick={() => setMoodOpen(false)} />}
-          {/* Tactile Mood Pill Trigger */}
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.95 }}
-            className="mood-pill-btn profile-status-pill"
-            aria-expanded={moodOpen}
-            onClick={() => setMoodOpen((v) => !v)}
-          >
-            <span>{mood.emoji}</span>
-            <span>{mood.text}</span>
-            <motion.span
-              style={{ display: 'inline-flex', alignItems: 'center' }}
-              animate={{ rotate: moodOpen ? 180 : 0 }}
-              transition={IOS_POPOVER_SPRING}
-            >
-              <ChevronDownIcon size={16} />
-            </motion.span>
-          </motion.button>
-
-          {/* Animated Mood Pills Popover (scale + opacity) */}
-          <AnimatePresence>
-            {moodOpen && (
-              <motion.div
-                className="mood-pills-popover"
-                initial={{ opacity: 0, scale: 0.86, y: -8 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.88, y: -6 }}
-                transition={IOS_POPOVER_SPRING}
+        <section className="profile-memories" aria-labelledby={memoriesTitleId}>
+          <h2 id={memoriesTitleId}>Воспоминания дня</h2>
+          <p>Моменты из общих чатов с близкими</p>
+          <div className="profile-memory-collage">
+            {PROFILE_MEMORIES.map(({ src, label }, index) => (
+              <button
+                key={src}
+                type="button"
+                className="profile-memory-card"
+                aria-label={`Открыть фото: ${label}`}
+                aria-haspopup="dialog"
+                onClick={() => setMemoryIndex(index)}
               >
-                {MOOD_OPTIONS.map((m, idx) => {
-                  const active = m.text === mood.text;
-                  return (
-                    <motion.button
-                      key={m.text}
-                      type="button"
-                      initial={{ opacity: 0, scale: 0.8, y: -4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 450,
-                        damping: 28,
-                        delay: idx * 0.025,
-                      }}
-                      whileTap={{ scale: 0.94 }}
-                      className={`mood-pill-btn option ${active ? 'selected' : ''}`}
-                      onClick={() => {
-                        setMood(m);
-                        setMoodOpen(false);
-                        onNotify(`Статус обновлён: ${m.emoji} ${m.text}`);
-                      }}
-                    >
-                      <span>{m.emoji}</span>
-                      <span>{m.text}</span>
-                    </motion.button>
-                  );
-                })}
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <img src={src} alt="" draggable={false} />
+              </button>
+            ))}
           </div>
-        </div>
+        </section>
 
         <div className="profile-cards-wrap">
+          <div className="settings-card">
+            <button
+              ref={moodButtonRef}
+              type="button"
+              className="settings-row profile-status-row"
+              aria-expanded={moodOpen}
+              aria-controls={moodOptionsId}
+              onClick={() => setMoodOpen((open) => !open)}
+            >
+              <span className="settings-icon" aria-hidden="true">{mood.emoji}</span>
+              <span className="settings-label">
+                Статус в Мосте
+                <span className="profile-status-value">{mood.text}</span>
+              </span>
+              <ChevronDownIcon size={16} className="settings-chevron" />
+            </button>
+            <div className="profile-mood-options" id={moodOptionsId} hidden={!moodOpen}>
+              {MOOD_OPTIONS.map((option) => (
+                <button
+                  key={option.text}
+                  type="button"
+                  className="profile-mood-option"
+                  aria-pressed={option.text === mood.text}
+                  onClick={() => {
+                    setMood(option);
+                    setMoodOpen(false);
+                    moodButtonRef.current?.focus();
+                    onNotify(`Статус обновлён: ${option.emoji} ${option.text}`);
+                  }}
+                >
+                  <span aria-hidden="true">{option.emoji}</span> {option.text}
+                </button>
+              ))}
+            </div>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              className="settings-row"
+              onClick={onOpenAgentMenu}
+              aria-haspopup="dialog"
+            >
+              <span className="settings-icon">
+                <img className="profile-agent-icon" src={ASSETS.icons.agentLogo} alt="" />
+              </span>
+              <span className="settings-label">Агент Мост</span>
+              <ChevronRightIcon size={16} className="settings-chevron" />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              className="settings-row"
+              onClick={onCycleTheme}
+            >
+              <span className="settings-icon">
+                <ThemeIcon size={20} />
+              </span>
+              <span className="settings-label">Тёмная тема</span>
+              <span className="settings-value">{themeLabel}</span>
+              <ChevronRightIcon size={16} className="settings-chevron" />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              role="switch"
+              aria-checked={notificationsEnabled}
+              whileTap={{ scale: 0.985 }}
+              className="settings-row"
+              onClick={onToggleNotifications}
+            >
+              <span className="settings-icon">
+                <BellIcon size={20} />
+              </span>
+              <span className="settings-label">Уведомления</span>
+              <span className={`ios-toggle ${notificationsEnabled ? 'on' : ''}`} aria-hidden="true">
+                <motion.span layout transition={IOS_LAYOUT_SPRING} className="ios-toggle-knob" />
+              </span>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              className="settings-row"
+              onClick={() => setSettingsSheet('privacy')}
+            >
+              <span className="settings-icon">
+                <LockIcon size={20} />
+              </span>
+              <span className="settings-label">Конфиденциальность</span>
+              <ChevronRightIcon size={16} className="settings-chevron" />
+            </motion.button>
+          </div>
+
           <div className="settings-card">
             <motion.button
               type="button"
@@ -204,37 +307,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <span className="settings-value">{mode.contactLabel}</span>
               <ChevronRightIcon size={16} className="settings-chevron" />
             </motion.button>
-          </div>
-
-          <div className="settings-card">
-            <motion.div
-              whileTap={{ scale: 0.985 }}
-              className="settings-row"
-              style={{ cursor: 'pointer' }}
-              onClick={onToggleNotifications}
-            >
-              <span className="settings-icon">
-                <BellIcon size={20} />
-              </span>
-              <span className="settings-label">Уведомления</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={notificationsEnabled}
-                className={`ios-toggle ${notificationsEnabled ? 'on' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleNotifications();
-                }}
-              >
-                <motion.span
-                  layout
-                  transition={IOS_LAYOUT_SPRING}
-                  className="ios-toggle-knob"
-                />
-              </button>
-            </motion.div>
-
             <motion.button
               type="button"
               whileTap={{ scale: 0.98 }}
@@ -253,20 +325,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               type="button"
               whileTap={{ scale: 0.98 }}
               className="settings-row"
-              onClick={onCycleTheme}
-            >
-              <span className="settings-icon">
-                <ThemeIcon size={20} />
-              </span>
-              <span className="settings-label">Тема оформления</span>
-              <span className="settings-value">{themeLabel}</span>
-              <ChevronRightIcon size={16} className="settings-chevron" />
-            </motion.button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.98 }}
-              className="settings-row"
               onClick={onStartCall}
             >
               <span className="settings-icon">
@@ -276,19 +334,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <span className="settings-value" style={{ color: 'var(--accent-green)' }}>
                 Телемост
               </span>
-              <ChevronRightIcon size={16} className="settings-chevron" />
-            </motion.button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.98 }}
-              className="settings-row"
-              onClick={() => setSettingsSheet('privacy')}
-            >
-              <span className="settings-icon">
-                <LockIcon size={20} />
-              </span>
-              <span className="settings-label">Конфиденциальность</span>
               <ChevronRightIcon size={16} className="settings-chevron" />
             </motion.button>
 
@@ -320,6 +365,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       </div>
+
+      {memoryIndex !== null && (
+        <PhotoViewer
+          photos={PROFILE_MEMORY_PHOTOS}
+          initialIndex={memoryIndex}
+          onClose={() => setMemoryIndex(null)}
+        />
+      )}
 
       {/* Top-right Context Menu Popover */}
       <ContextMenuPopover
