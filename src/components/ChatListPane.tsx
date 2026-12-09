@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   LayoutGroup,
   motion,
@@ -21,13 +21,11 @@ import {
   BellIcon,
   BellOffIcon,
   ChatBubbleIcon as MenuChatIcon,
-  EyesIcon,
   ImageIcon,
   NoteIcon as MenuNoteIcon,
   PinIcon,
   PlayIcon,
   PlusIcon,
-  RabbitIcon,
   ReadDoubleCheckIcon,
   TactileActionButton,
   UnreadDotIcon,
@@ -130,6 +128,64 @@ const ScrapbookButton: React.FC<ScrapbookButtonProps> = ({ reduceMotion, onActiv
     }}
   />
 );
+
+const BUNNY_FACE = `M19 31 C13 26 8 15 11 8 C14 2 20 5 25 11 C29 16 31 22 32 27
+  C34 20 36 13 40 8 C45 3 51 4 52 10 C54 17 51 26 47 31
+  C55 34 60 41 59 49 C58 58 47 62 32 62 C17 62 6 57 5 49 C4 41 9 34 19 31Z`;
+
+const BunnySticker = () => (
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 64 67">
+    <path d={BUNNY_FACE} className="people-sticker-cutout" />
+    <path d={BUNNY_FACE} className="people-sticker-ink" fill="#FFD9E8" />
+    <path d="M22 27 C17 22 13 13 16 11 C19 9 24 17 27 25Z" fill="#F28BB4" />
+    <path d="M37 26 C39 19 43 10 47 11 C51 12 47 22 43 28Z" fill="#F28BB4" />
+    <path d="M8 46 C9 38 18 34 27 35 C32 36 34 36 39 35 C49 34 56 40 56 47
+      C56 55 46 59 32 59 C18 59 8 54 8 46Z" fill="#FFF2DE" />
+    <path d="M13 38 C16 35 20 34 23 34" fill="none" stroke="#FFF8F7" strokeWidth="2.5" strokeLinecap="round" />
+    <ellipse cx="15" cy="49" rx="5" ry="3" fill="#F294B5" />
+    <ellipse cx="49" cy="49" rx="5" ry="3" fill="#F294B5" />
+    <ellipse cx="22" cy="43" rx="3.1" ry="4" fill="#111318" />
+    <ellipse cx="42" cy="43" rx="3.1" ry="4" fill="#111318" />
+    <circle cx="21.2" cy="41.6" r="1.1" fill="#FFFFFF" />
+    <circle cx="41.2" cy="41.6" r="1.1" fill="#FFFFFF" />
+    <path d="M29 47 Q30 45 32 46 Q34 45 35 47 Q34 49 32 50 Q30 49 29 47Z" fill="#EB789B" />
+    <path d="M32 50 C31 53 28 54 26 51.5 M32 50 C33 53 36 54 38 51.5"
+      fill="none" stroke="#111318" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+
+const EYE_WHITES = [
+  'M16 4 C23 3 29 11 30 22 C31 33 26 41 19 42 C11 43 5 36 4 25 C3 14 8 5 16 4Z',
+  'M35 8 C43 8 48 16 47 27 C46 37 40 43 33 42 C25 41 21 33 22 23 C23 14 28 8 35 8Z',
+] as const;
+
+const PeekingEyesSticker = () => {
+  const eyeGlossId = useId();
+
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 49 46">
+      <defs>
+        <linearGradient id={eyeGlossId} x1="20%" y1="10%" x2="85%" y2="95%">
+          <stop offset="48%" stopColor="#FFFFFF" />
+          <stop offset="78%" stopColor="#DDF9FF" />
+          <stop offset="100%" stopColor="#DECFF8" />
+        </linearGradient>
+      </defs>
+      {EYE_WHITES.map(eye => <path key={eye} d={eye} className="people-sticker-cutout" />)}
+      {EYE_WHITES.map(eye => <path key={eye} d={eye} className="people-sticker-ink" fill={`url(#${eyeGlossId})`} />)}
+      <path d="M9 29 C10 35 14 38 18 38 M27 31 C28 36 32 38 36 38"
+        fill="none" stroke="#BADEF1" strokeWidth="1.4" strokeLinecap="round" />
+      <g className="people-eyes-pupils">
+        <ellipse cx="14" cy="23" rx="5.1" ry="7.2" fill="#111318" />
+        <ellipse cx="31" cy="25" rx="5.3" ry="7.3" fill="#111318" />
+        <circle cx="12.5" cy="20.2" r="2" fill="#FFFFFF" />
+        <circle cx="29.5" cy="22.2" r="2" fill="#FFFFFF" />
+        <circle cx="15.8" cy="26" r="1" fill="#C5BEF6" />
+        <circle cx="33" cy="28" r="1" fill="#B8EAF4" />
+      </g>
+    </svg>
+  );
+};
 
 interface ChatRowButtonProps {
   chat: ChatItem;
@@ -773,12 +829,12 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
             className="scrapbook-button scrapbook-reveal people-art-sticker people-mascot-sticker"
             {...revealPiece(SCRAPBOOK_REVEALS.mascot, scrapbookPosition(
               Math.max(38, leftHero.x - 20), rowY + 18,
-              Math.max(50, leftHero.endX - 30), leftHero.endY + 37,
+              Math.max(40, leftHero.endX - 30), leftHero.endY + 37,
             ))}
             reduceMotion={reduceMotion}
             aria-label="Розовый зайчик"
           >
-            <RabbitIcon strokeWidth={2} />
+            <BunnySticker />
           </ScrapbookButton>
 
           <ScrapbookButton
@@ -790,7 +846,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
             reduceMotion={reduceMotion}
             aria-label="Подглядывающие глазки"
           >
-            <EyesIcon strokeWidth={1.85} />
+            <PeekingEyesSticker />
           </ScrapbookButton>
 
           <ScrapbookButton
@@ -800,10 +856,8 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
               rightHero.endX - 27, rightHero.endY - 38,
             ))}
             reduceMotion={reduceMotion}
-            aria-label="Смотрю"
           >
-            <MenuChatIcon strokeWidth={1.35} />
-            <span aria-hidden="true">Смотрю</span>
+            Смотрю
           </ScrapbookButton>
         </motion.section>
 

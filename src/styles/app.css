@@ -673,6 +673,7 @@ button {
 .people-art-sticker {
   --scrap-rate: var(--scrap-stickers, 0);
   --sticker-angle: calc(-12deg + 26deg * var(--scrap-rate));
+  --sticker-ink-width: 2.4px;
   z-index: 5;
   border-radius: 14px;
 }
@@ -681,22 +682,34 @@ button {
   display: block;
   width: 100%;
   height: 100%;
-  transform: rotate(var(--sticker-angle)) scale(1.25);
-  filter: none;
+  transform: rotate(var(--sticker-angle));
   overflow: visible;
 }
 
+.people-sticker-cutout {
+  fill: var(--bg-surface);
+  stroke: var(--bg-surface);
+  stroke-width: calc(2 * var(--sticker-outline) + var(--sticker-ink-width));
+  stroke-linejoin: round;
+}
+
+.people-sticker-ink {
+  stroke: #111318;
+  stroke-width: var(--sticker-ink-width);
+  stroke-linejoin: round;
+}
+
 .people-mascot-sticker {
+  --sticker-outline: 4px;
   z-index: 6;
   width: 64px;
   height: 67px;
-  color: var(--ink-danger);
 }
 
 .people-eyes-sticker {
+  --sticker-outline: 3.5px;
   width: 49px;
   height: 46px;
-  color: var(--ink-indigo);
 }
 
 .people-eyes-pupils {
@@ -707,26 +720,20 @@ button {
 }
 
 .people-speech-sticker {
-  width: 90px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: var(--ink-strong);
-  font-size: 13px;
-  font-weight: 750;
+  display: grid;
+  place-items: center;
+  min-width: 84px;
+  height: 34px;
+  padding-inline: 12px;
+  background: #ffe600;
+  color: #111318;
+  border: 2.5px solid var(--bg-surface);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
   white-space: nowrap;
-}
-
-.people-speech-sticker svg {
-  width: 18px;
-  height: 18px;
-  transform: none;
-}
-
-.people-speech-sticker span {
-  pointer-events: none;
+  rotate: var(--sticker-angle);
 }
 
 .people-call-reveal {
