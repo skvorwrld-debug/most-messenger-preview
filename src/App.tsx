@@ -387,6 +387,10 @@ function AppContent() {
   );
 
   const agentMessages = agentMessagesByMode[modeId];
+  const unreadCount = useMemo(
+    () => chats.reduce((total, chat) => total + (chat.mode === modeId ? chat.unreadCount ?? 0 : 0), 0),
+    [chats, modeId]
+  );
   const modeTasks = useMemo(
     () => tasks.filter((t) => !t.mode || t.mode === modeId),
     [tasks, modeId]
@@ -613,6 +617,7 @@ function AppContent() {
     if (tab !== bottomTab) {
       setTabDirection(TAB_ORDER[tab] > TAB_ORDER[bottomTab] ? 1 : -1);
       setBottomTab(tab);
+      navigator.vibrate?.(10);
     }
     if (tab !== 'chats') {
       setMobileDetailOpen(false);
@@ -1570,8 +1575,11 @@ function AppContent() {
               </motion.div>
             </AnimatePresence>
 
-            {/* Persistent Floating Glass Bottom Dock */}
-            <BottomDock bottomTab={bottomTab} onSelectBottomTab={handleSelectBottomTab} />
+            <BottomDock
+              bottomTab={bottomTab}
+              unreadCount={unreadCount}
+              onSelectBottomTab={handleSelectBottomTab}
+            />
           </div>
 
           <AnimatePresence>

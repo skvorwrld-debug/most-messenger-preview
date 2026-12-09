@@ -1,10 +1,11 @@
-import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { BottomTab } from '../types';
 import { TabChatsIcon, TabFeedIcon, UserIcon } from './Icons';
 
 interface BottomDockProps {
   bottomTab: BottomTab;
+  unreadCount: number;
   onSelectBottomTab: (tab: BottomTab) => void;
 }
 
@@ -14,26 +15,99 @@ const tabs = [
   { id: 'profile', label: 'Профиль', Icon: UserIcon },
 ] as const;
 
-export const BottomDock: React.FC<BottomDockProps> = ({ bottomTab, onSelectBottomTab }) => {
+const dockSpring = { type: 'spring', stiffness: 380, damping: 28, mass: 0.75 } as const;
+
+function wavePath(width: number, cx: number) {
+  const radius = Math.min(56, width / (tabs.length * 2) - 4);
+  const shoulder = radius * 0.55;
+
+  return `M 0 24.5 H ${cx - radius}
+    C ${cx - shoulder} 24.5 ${cx - shoulder} 1.5 ${cx} 1.5
+    C ${cx + shoulder} 1.5 ${cx + shoulder} 24.5 ${cx + radius} 24.5
+    H ${width}`;
+}
+
+export const BottomDock: React.FC<BottomDockProps> = ({ bottomTab, unreadCount, onSelectBottomTab }) => {
   const reducedMotion = useReducedMotion();
+  const dockRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(0);
+  const activeCenter = (tabs.findIndex(({ id }) => id === bottomTab) + 0.5) / tabs.length;
+  const center = useSpring(activeCenter, dockSpring);
+  const edge = useTransform(() => wavePath(width, center.get() * width));
+
+  useLayoutEffect(() => {
+    const dock = dockRef.current;
+    if (!dock) return;
+
+    setWidth(dock.clientWidth);
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (reducedMotion) {
+      center.jump(activeCenter);
+    } else {
+      center.set(activeCenter);
+    }
+  }, [activeCenter, center, reducedMotion]);
+
+  const liftTransition = reducedMotion ? { duration: 0 } : dockSpring;
 
   return (
-    <div className="bottom-dock-wrap">
-      <nav className="bottom-dock" aria-label="Основная навигация">
-        {tabs.map(({ id, label, Icon }) => (
-          <motion.button
+    <nav ref={dockRef} className="bottom-dock" aria-label="Основная навигация">
+      <svg className="dock-wave" aria-hidden="true" focusable="false">
+        {width > 0 && (
+          <>
+            <motion.path d={edge} className="dock-wave-fill" />
+            <motion.path d={edge} className="dock-wave-stroke" />
+          </>
+        )}
+      </svg>
+      {tabs.map(({ id, label, Icon }) => {
+        const active = bottomTab === id;
+        const showUnread = id === 'chats' && unreadCount > 0;
+
+        return (
+          <button
             key={id}
             type="button"
-            whileTap={reducedMotion ? undefined : { scale: 0.9 }}
             className="dock-tab"
-            aria-current={bottomTab === id ? 'page' : undefined}
+            aria-current={active ? 'page' : undefined}
+            aria-label={showUnread ? `${label}, непрочитанных сообщений: ${unreadCount}` : undefined}
             onClick={() => onSelectBottomTab(id)}
           >
-            <Icon size={24} strokeWidth={bottomTab === id ? 2.6 : 2.2} />
-            <span>{label}</span>
-          </motion.button>
-        ))}
-      </nav>
-    </div>
+            <motion.span
+              className="dock-icon-circle"
+              aria-hidden="true"
+              initial={false}
+              animate={{ y: active ? -14 : 4, scale: active && !reducedMotion ? [1, 1.08, 1] : 1 }}
+              transition={{ y: liftTransition, scale: { duration: reducedMotion ? 0 : 0.32 } }}
+            >
+              <motion.span
+                className="dock-icon"
+                initial={false}
+                animate={{ rotate: active && !reducedMotion ? [-6, 4, 0] : 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.34, ease: 'easeOut' }}
+              >
+                <Icon size={24} strokeWidth={active ? 2.6 : 2.2} />
+              </motion.span>
+              {showUnread && (
+                <span className="dock-unread-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+              )}
+            </motion.span>
+            <motion.span
+              className="dock-label"
+              initial={false}
+              animate={{ y: active ? -8 : 4 }}
+              transition={liftTransition}
+            >
+              {label}
+            </motion.span>
+          </button>
+        );
+      })}
+    </nav>
   );
 };
