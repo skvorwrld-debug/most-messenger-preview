@@ -3963,79 +3963,6 @@ button {
   white-space: nowrap;
 }
 
-.profile-interests {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 13px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profile-interest {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 4px 9px;
-  border: 1px solid var(--interest-border);
-  border-radius: 999px;
-  background: var(--interest-fill);
-  color: var(--interest-ink);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 14px;
-  white-space: nowrap;
-}
-
-.profile-interest--lilac {
-  --interest-fill: #f4edfc;
-  --interest-border: #e7d8f6;
-  --interest-ink: #5b3480;
-}
-
-.profile-interest--amber {
-  --interest-fill: #fdf2e4;
-  --interest-border: #f4dfc6;
-  --interest-ink: #77441a;
-}
-
-.profile-interest--blue {
-  --interest-fill: #eaf3ff;
-  --interest-border: #d3e4fa;
-  --interest-ink: #234f81;
-}
-
-.profile-interest--pink {
-  --interest-fill: #fcebf1;
-  --interest-border: #f4d8e3;
-  --interest-ink: #843757;
-}
-
-[data-theme='dark'] .profile-interest--lilac {
-  --interest-fill: #362741;
-  --interest-border: #523962;
-  --interest-ink: #e4c9ff;
-}
-
-[data-theme='dark'] .profile-interest--amber {
-  --interest-fill: #402f24;
-  --interest-border: #5c4230;
-  --interest-ink: #f8d7aa;
-}
-
-[data-theme='dark'] .profile-interest--blue {
-  --interest-fill: #23364e;
-  --interest-border: #344f70;
-  --interest-ink: #c1e0ff;
-}
-
-[data-theme='dark'] .profile-interest--pink {
-  --interest-fill: #432b3a;
-  --interest-border: #5f3b50;
-  --interest-ink: #ffc9df;
-}
-
 @container (max-width: 344px) {
   .profile-topbar-identity {
     font-size: 11.5px;
@@ -4043,14 +3970,6 @@ button {
 
   .profile-identity {
     padding-inline: 5px;
-  }
-
-  .profile-interests {
-    gap: 4px;
-  }
-
-  .profile-interest {
-    padding-inline: 4px;
   }
 }
 

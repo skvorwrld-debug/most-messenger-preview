@@ -229,13 +229,6 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
   );
 };
 
-const PROFILE_INTERESTS = [
-  { color: 'lilac', symbol: '✦', label: '24' },
-  { color: 'amber', symbol: '🐾', label: 'Люблю собак' },
-  { color: 'blue', symbol: '❖', label: 'Дизайн' },
-  { color: 'pink', symbol: '♪', label: 'Музыка' },
-] as const;
-
 const PROFILE_SKY_MOODS = ['sunny', 'storm', 'sunset', 'night'] as const;
 type ProfileWeather = (typeof PROFILE_SKY_MOODS)[number] | 'rainy';
 
@@ -542,13 +535,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="profile-status-label">{status.text}</span>
             <ChevronDownIcon size={14} className="profile-status-chevron" />
           </button>
-          <ul className="profile-interests" aria-label="Интересы" role="list">
-            {PROFILE_INTERESTS.map(({ color, symbol, label }) => (
-              <li key={color} className={`profile-interest profile-interest--${color}`}>
-                <span aria-hidden="true">{symbol}</span> {label}
-              </li>
-            ))}
-          </ul>
         </header>
 
         <section className="profile-memories" aria-labelledby={memoriesTitleId}>
