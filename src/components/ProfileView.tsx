@@ -11,7 +11,6 @@ import {
   ChevronRightIcon,
   CoffeeIcon,
   CopyIcon,
-  DesignIcon,
   FilmIcon,
   FolderIcon,
   HeadphonesIcon,
@@ -19,12 +18,9 @@ import {
   LaptopIcon,
   LockIcon,
   MoreHorizontalIcon,
-  MusicIcon,
-  PawIcon,
   PlaneIcon,
   ShareIcon,
   SlidersIcon,
-  SparkIcon,
   SunIcon,
   TactileActionButton,
   ThemeIcon,
@@ -126,10 +122,11 @@ const PROFILE_STICKERS = [
       46 58 57 38 68 31 Z`,
     detail: (
       <>
-        <path d="M117 34 H81 C65 34 53 47 53 63 C53 79 66 92 82 92 H117Z" fill="#F24E1E" />
-        <path d="M116 98 H82 C65 98 50 111 50 130 C50 148 65 162 82 162 H116Z" fill="#A259FF" />
-        <ellipse cx="151" cy="130" rx="33" ry="31" fill="#1ABCFE" />
-        <path d="M116 166 H83 C66 166 51 179 51 196 C51 212 65 224 82 224 C101 224 116 211 116 193Z" fill="#0ACF83" />
+        <path d="M117 34 H81 C65 34 53 47 53 63 C53 79 66 92 82 92 H117Z" fill="#F68070" />
+        <path d="M117 34 H155 C172 34 186 45 186 63 C186 79 172 92 156 92 H117Z" fill="#FFAD9E" />
+        <path d="M116 98 H82 C65 98 50 111 50 130 C50 148 65 162 82 162 H116Z" fill="#BA9AF0" />
+        <ellipse cx="151" cy="130" rx="33" ry="31" fill="#83CEF2" />
+        <path d="M116 166 H83 C66 166 51 179 51 196 C51 212 65 224 82 224 C101 224 116 211 116 193Z" fill="#85DFB7" />
         <path d="M64 53 Q69 45 82 44 M61 120 Q66 110 79 108 M133 116 Q139 107 151 107 M62 187 Q68 176 82 175"
           fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" opacity=".55" />
       </>
@@ -138,10 +135,10 @@ const PROFILE_STICKERS = [
 ] as const;
 
 const PROFILE_INTERESTS = [
-  { color: 'lilac', Icon: SparkIcon, label: '24' },
-  { color: 'amber', Icon: PawIcon, label: 'Люблю собак' },
-  { color: 'blue', Icon: DesignIcon, label: 'Дизайн' },
-  { color: 'pink', Icon: MusicIcon, label: 'Музыка' },
+  { color: 'lilac', symbol: '✦', label: '24' },
+  { color: 'amber', symbol: '🐾', label: 'Люблю собак' },
+  { color: 'blue', symbol: '❖', label: 'Дизайн' },
+  { color: 'pink', symbol: '♪', label: 'Музыка' },
 ] as const;
 
 const MOOD_ICONS: Record<string, typeof SunIcon> = {
@@ -287,9 +284,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <p className="profile-stats">345 контактов · 28 общих чатов</p>
           <p className="profile-bio">Дизайн интерфейсов · Путешествия и кино</p>
           <ul className="profile-interests" aria-label="Интересы">
-            {PROFILE_INTERESTS.map(({ color, Icon, label }) => (
+            {PROFILE_INTERESTS.map(({ color, symbol, label }) => (
               <li key={color} className={`profile-interest profile-interest--${color}`}>
-                <Icon size={14} />{label}
+                <span aria-hidden="true">{symbol}</span>{label}
               </li>
             ))}
           </ul>

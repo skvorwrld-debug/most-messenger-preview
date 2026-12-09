@@ -3009,7 +3009,10 @@ button {
    =========================== */
 
 .profile-view {
-  --profile-sky: linear-gradient(180deg, #5bb2f6 0%, #9ad3fb 58%, #fff 100%);
+  --profile-sky: linear-gradient(180deg, #4ea8f6 0%, #93cefb 62%, #fff 100%);
+  --profile-cloud-opacity: 0.96;
+  --profile-cloud-filter: brightness(1.07) saturate(0.7);
+  container-type: inline-size;
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
@@ -3021,27 +3024,37 @@ button {
 
 [data-theme='dark'] .profile-view {
   --profile-sky: linear-gradient(180deg, #14263d 0%, #233750 58%, #1c1f26 100%);
+  --profile-cloud-opacity: 0.54;
+  --profile-cloud-filter: brightness(0.68) saturate(0.72);
 }
 
 .profile-hero {
   position: relative;
-  height: 220px;
+  height: 265px;
   background: var(--profile-sky);
   isolation: isolate;
 }
 
-.profile-hero::before {
+.profile-hero::before,
+.profile-hero::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: url('/assets/profile/clouds.png') center / cover no-repeat;
-  mask-image: linear-gradient(#000 52%, transparent 100%);
+  background: url('/assets/profile/clouds.png') center bottom / max(100%, 375px) 100% no-repeat;
+  filter: var(--profile-cloud-filter);
   pointer-events: none;
 }
 
-[data-theme='dark'] .profile-hero::before {
-  opacity: 0.48;
-  filter: brightness(0.65) saturate(0.8);
+.profile-hero::before {
+  inset: 38px 0 0;
+  opacity: var(--profile-cloud-opacity);
+  mask-image: linear-gradient(transparent, #000 28% 78%, transparent);
+}
+
+.profile-hero::after {
+  inset: 100px 0 0;
+  scale: -1 1;
+  opacity: calc(var(--profile-cloud-opacity) * 0.72);
+  mask-image: linear-gradient(transparent, #000 48% 76%, transparent);
 }
 
 .profile-hero-topbar {
@@ -3075,12 +3088,12 @@ button {
 }
 
 .profile-hero-art {
-  --profile-avatar-size: 134px;
+  --profile-avatar-size: 144px;
   --profile-avatar-overhang: 34px;
   --profile-avatar-center: calc(var(--profile-avatar-size) / 2 - var(--profile-avatar-overhang));
   position: absolute;
   inset: 0 0 auto;
-  width: min(100% - 24px, 360px);
+  width: min(100%, 390px);
   height: 100%;
   margin-inline: auto;
   pointer-events: none;
@@ -3135,31 +3148,31 @@ button {
 }
 
 .profile-sticker--chili {
-  --sticker-x: -60px;
-  --sticker-y: -48px;
-  width: 64px;
-  rotate: -10deg;
-}
-
-.profile-sticker--spark {
-  --sticker-x: 65px;
-  --sticker-y: -46px;
-  width: 60px;
-  rotate: 12deg;
-}
-
-.profile-sticker--cocktail {
-  --sticker-x: -70px;
-  --sticker-y: 28px;
-  width: 66px;
+  --sticker-x: -84px;
+  --sticker-y: -90px;
+  width: 68px;
   rotate: -8deg;
 }
 
+.profile-sticker--spark {
+  --sticker-x: 98px;
+  --sticker-y: -89px;
+  width: 62px;
+  rotate: 10deg;
+}
+
+.profile-sticker--cocktail {
+  --sticker-x: max(-113px, 32px - 50%);
+  --sticker-y: 15px;
+  width: 68px;
+  rotate: -6deg;
+}
+
 .profile-sticker--design {
-  --sticker-x: 69px;
+  --sticker-x: 88px;
   --sticker-y: 30px;
-  width: 58px;
-  rotate: 8deg;
+  width: 62px;
+  rotate: 6deg;
 }
 
 .profile-identity {
@@ -3170,10 +3183,10 @@ button {
 .profile-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 25px;
   font-weight: 800;
-  line-height: 27px;
-  letter-spacing: -0.025em;
+  line-height: 30px;
+  letter-spacing: -0.02em;
   color: var(--ink-strong);
 }
 
@@ -3192,9 +3205,9 @@ button {
 
 .profile-interests {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   margin: 13px 0 0;
   padding: 0;
   list-style: none;
@@ -3203,16 +3216,46 @@ button {
 .profile-interest {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 11px;
+  gap: 3px;
+  padding: 4px 9px;
   border: 1px solid var(--interest-border);
   border-radius: 999px;
   background: var(--interest-fill);
   color: var(--interest-ink);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   line-height: 14px;
   white-space: nowrap;
+}
+
+@container (max-width: 344px) {
+  .profile-identity {
+    padding-inline: 5px;
+  }
+
+  .profile-interests {
+    gap: 4px;
+  }
+
+  .profile-interest {
+    padding-inline: 4px;
+  }
+}
+
+@container (max-width: 300px) {
+  .profile-sticker--cocktail {
+    --sticker-x: max(-113px, 29px - 50%);
+    --sticker-y: 42px;
+  }
+
+  .profile-interests {
+    gap: 3px;
+  }
+
+  .profile-interest {
+    gap: 2px;
+    padding-inline: 3px;
+  }
 }
 
 .profile-interest--lilac {
