@@ -11,29 +11,22 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { ASSETS, assetUrl } from '../data/assets';
-import { MOOD_OPTIONS } from '../data/mockData';
 import { AppModeConfig } from '../types';
 import { PhotoViewer } from './ChatView';
 import {
   AgentIcon,
   BellIcon,
-  BellOffIcon,
+  CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  CoffeeIcon,
+  CloseIcon,
   CopyIcon,
-  FilmIcon,
   FolderIcon,
-  HeadphonesIcon,
   IdBadgeIcon,
-  LaptopIcon,
   LockIcon,
   MoreHorizontalIcon,
-  PlaneIcon,
   ShareIcon,
   SlidersIcon,
-  StarIcon,
-  SunIcon,
   TactileActionButton,
   ThemeIcon,
   UsersIcon,
@@ -61,7 +54,7 @@ interface ProfileViewProps {
   onNotify: (msg: string) => void;
 }
 
-type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | 'mood' | null;
+type SettingsSheetKind = 'privacy' | 'contacts' | 'account' | null;
 
 const PROFILE_STICKER_SPRITE = assetUrl('assets/profile/stickers.png');
 const STICKER_IDLE_TRANSITION = { ease: 'easeInOut', repeat: Infinity, repeatType: 'mirror' } as const;
@@ -244,36 +237,64 @@ const PROFILE_INTERESTS = [
 ] as const;
 
 const PROFILE_SKY_MOODS = ['sunny', 'storm', 'sunset', 'night'] as const;
-const PROFILE_STATUS_OPTIONS = [
-  ...MOOD_OPTIONS.map((option) => ({
-    ...option,
-    weather: option.text === 'В отпуске' ? 'sunset' : 'sunny',
-  })),
-  { emoji: '☀️', text: 'На связи', weather: 'sunny' },
-  { emoji: '☀️', text: 'Свободна', weather: 'sunny' },
-  { emoji: '💻', text: 'Вся в задачах', weather: 'storm' },
-  { emoji: '💻', text: 'В работе', weather: 'storm' },
-  { emoji: '💻', text: 'Занята', weather: 'storm' },
-  { emoji: '🌴', text: 'Отдыхаю', weather: 'sunset' },
-  { emoji: '🔕', text: 'Не беспокоить', weather: 'night' },
-  { emoji: '🌙', text: 'Сплю', weather: 'night' },
-] as const;
+type ProfileWeather = (typeof PROFILE_SKY_MOODS)[number] | 'rainy';
 
-const MOOD_ICONS: Record<string, typeof SunIcon> = {
-  '🌴': SunIcon,
-  '💻': LaptopIcon,
-  '🎬': FilmIcon,
-  '☕️': CoffeeIcon,
-  '✈️': PlaneIcon,
-  '🎧': HeadphonesIcon,
-  '🔕': BellOffIcon,
-  '🌙': StarIcon,
-};
+interface ProfileStatus {
+  id: string;
+  text: string;
+  emoji: string;
+  weather: ProfileWeather;
+  dotColor?: string;
+}
 
-const MoodIcon: React.FC<{ emoji: string }> = ({ emoji }) => {
-  const Icon = MOOD_ICONS[emoji] ?? SunIcon;
-  return <Icon size={18} />;
+const DEFAULT_PROFILE_STATUS: ProfileStatus = {
+  id: 'online',
+  text: 'В сети',
+  emoji: '🟢',
+  weather: 'sunny',
+  dotColor: 'var(--accent-green-dot)',
 };
+const PROFILE_STATUS_GROUPS: ProfileStatus[][] = [
+  [
+    DEFAULT_PROFILE_STATUS,
+    { id: 'away', text: 'Нет на месте', emoji: '🟡', weather: 'sunset', dotColor: '#f5bc19' },
+    { id: 'later', text: 'Отвечу позже', emoji: '🔴', weather: 'storm', dotColor: '#e94465' },
+    { id: 'busy', text: 'Не беспокоить', emoji: '⛔', weather: 'night' },
+  ],
+  [
+    { id: 'meeting', text: 'На встрече', emoji: '📞', weather: 'storm' },
+    { id: 'tasks', text: 'Вся в задачах', emoji: '⚡', weather: 'storm' },
+  ],
+  [
+    { id: 'vacation', text: 'Отпуск', emoji: '🌴', weather: 'sunset' },
+    { id: 'lunch', text: 'Обед', emoji: '🍔', weather: 'sunny' },
+    { id: 'sick', text: 'Болею', emoji: '🤒', weather: 'rainy' },
+  ],
+];
+const PROFILE_CUSTOM_STATUS = { id: 'custom', emoji: '😊', weather: 'sunny' } as const;
+const PROFILE_CUSTOM_STATUS_PREFIX = 'custom:';
+const PROFILE_STATUS_TEXT_LIMIT = 60;
+
+const profileStatusStorageKey = (modeId: string) => `most:profile-status:${modeId}`;
+
+function readProfileStatus(modeId: string): ProfileStatus {
+  try {
+    const saved = window.localStorage.getItem(profileStatusStorageKey(modeId));
+    if (saved?.startsWith(PROFILE_CUSTOM_STATUS_PREFIX)) {
+      const text = saved.slice(PROFILE_CUSTOM_STATUS_PREFIX.length).trim().slice(0, PROFILE_STATUS_TEXT_LIMIT);
+      if (text) return { ...PROFILE_CUSTOM_STATUS, text };
+    }
+    return PROFILE_STATUS_GROUPS.flat().find(({ id }) => id === saved) ?? DEFAULT_PROFILE_STATUS;
+  } catch {
+    return DEFAULT_PROFILE_STATUS;
+  }
+}
+
+const StatusIndicator: React.FC<{ emoji: string; dotColor?: string }> = ({ emoji, dotColor }) => (
+  dotColor
+    ? <span className="profile-status-dot" style={{ backgroundColor: dotColor }} aria-hidden="true" />
+    : <span aria-hidden="true">{emoji}</span>
+);
 
 const PROFILE_MEMORIES = [
   { src: ASSETS.feedCoffee, label: 'Кофе' },
@@ -294,16 +315,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onStartCall,
   onNotify,
 }) => {
-  const [mood, setMood] = useState(mode.defaultMood);
-  const [moodOpen, setMoodOpen] = useState(false);
+  const [status, setStatus] = useState(() => readProfileStatus(mode.id));
+  const [statusSheetOpen, setStatusSheetOpen] = useState(false);
+  const [customStatusDraft, setCustomStatusDraft] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<ContextPoint | null>(null);
   const [settingsSheet, setSettingsSheet] = useState<SettingsSheetKind>(null);
   const [memoryIndex, setMemoryIndex] = useState<number | null>(null);
   const [hasTopbarBackdrop, setHasTopbarBackdrop] = useState(false);
   const memoriesTitleId = useId();
-  const moodOptionsId = useId();
   const stickerClipPrefix = useId();
-  const moodButtonRef = useRef<HTMLButtonElement>(null);
+  const statusTriggerRef = useRef<HTMLButtonElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const topbarRef = useRef<HTMLDivElement>(null);
   const modeControlRef = useRef<HTMLDivElement>(null);
@@ -347,8 +368,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [autoSyncContacts, setAutoSyncContacts] = useState(true);
 
   useEffect(() => {
-    setMood(mode.defaultMood);
-  }, [mode.id, mode.defaultMood]);
+    setStatus(readProfileStatus(mode.id));
+  }, [mode.id]);
 
   useLayoutEffect(() => {
     const topbar = topbarRef.current;
@@ -367,36 +388,48 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const themeLabel =
     theme === 'system' ? 'Системная' : theme === 'light' ? 'Светлая' : 'Тёмная';
-  const activeStatusIndex = PROFILE_STATUS_OPTIONS.findIndex((option) => option.text === mood.text);
-  const weather = PROFILE_STATUS_OPTIONS[activeStatusIndex]?.weather ?? 'sunny';
-  const darkSkyBehindTopbar = !hasTopbarBackdrop && (weather === 'storm' || weather === 'night');
+  const { weather } = status;
+  const darkSkyBehindTopbar = !hasTopbarBackdrop && (weather === 'storm' || weather === 'rainy' || weather === 'night');
+  const isCustomStatus = status.id === PROFILE_CUSTOM_STATUS.id;
 
-  const closeSettingsSheet = () => {
-    setSettingsSheet(null);
-    if (settingsSheet === 'mood') menuButtonRef.current?.focus({ preventScroll: true });
+  const openStatusSheet = (trigger: HTMLButtonElement | null) => {
+    statusTriggerRef.current = trigger;
+    setCustomStatusDraft(null);
+    setStatusSheetOpen(true);
   };
 
-  const renderMoodOptions = (inSheet: boolean) => PROFILE_STATUS_OPTIONS.map((option, index) => (
+  const closeStatusSheet = () => {
+    setStatusSheetOpen(false);
+    statusTriggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const selectStatus = (next: ProfileStatus) => {
+    setStatus(next);
+    try {
+      const value = next.id === PROFILE_CUSTOM_STATUS.id ? `${PROFILE_CUSTOM_STATUS_PREFIX}${next.text}` : next.id;
+      window.localStorage.setItem(profileStatusStorageKey(mode.id), value);
+    } catch {
+      // The selected status still works when storage is disabled.
+    }
+    closeStatusSheet();
+    onNotify(`Статус обновлён: ${next.emoji} ${next.text}`);
+  };
+
+  const editCustomStatus = () => setCustomStatusDraft(isCustomStatus ? status.text : '');
+
+  const renderStatusOption = (option: ProfileStatus) => (
     <button
-      key={option.text}
+      key={option.id}
       type="button"
-      className="profile-mood-option"
-      aria-pressed={index === activeStatusIndex}
-      autoFocus={inSheet && index === Math.max(0, activeStatusIndex)}
-      onClick={() => {
-        setMood(option);
-        if (inSheet) {
-          closeSettingsSheet();
-        } else {
-          setMoodOpen(false);
-          moodButtonRef.current?.focus();
-        }
-        onNotify(`Статус обновлён: ${option.emoji} ${option.text}`);
-      }}
+      className="profile-status-option"
+      aria-pressed={status.id === option.id}
+      onClick={() => selectStatus(option)}
     >
-      <MoodIcon emoji={option.emoji} /> {option.text}
+      <span className="profile-status-option-icon"><StatusIndicator {...option} /></span>
+      <span className="profile-status-label">{option.text}</span>
+      {status.id === option.id && <CheckIcon size={20} />}
     </button>
-  ));
+  );
 
   return (
     <div className="screen-column-root">
@@ -508,6 +541,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </motion.h1>
           <p className="profile-stats">345 контактов · 28 общих чатов</p>
           <p className="profile-bio">Дизайн интерфейсов · Путешествия и кино</p>
+          <button
+            type="button"
+            className="profile-status-pill"
+            aria-haspopup="dialog"
+            aria-expanded={statusSheetOpen}
+            aria-label={`Статус: ${status.text}`}
+            onClick={(event) => openStatusSheet(event.currentTarget)}
+          >
+            <StatusIndicator {...status} />
+            <span className="profile-status-label">{status.text}</span>
+            <ChevronDownIcon size={14} className="profile-status-chevron" />
+          </button>
           <ul className="profile-interests" aria-label="Интересы">
             {PROFILE_INTERESTS.map(({ color, symbol, label }, index) => (
               <li key={color}>
@@ -548,25 +593,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <div className="profile-cards-wrap">
           <div className="settings-card">
-            <button
-              ref={moodButtonRef}
-              type="button"
-              className="settings-row profile-status-row"
-              aria-expanded={moodOpen}
-              aria-controls={moodOptionsId}
-              onClick={() => setMoodOpen((open) => !open)}
-            >
-              <span className="settings-icon"><MoodIcon emoji={mood.emoji} /></span>
-              <span className="settings-label">
-                Статус в Мосте
-                <span className="profile-status-value">{mood.text}</span>
-              </span>
-              <ChevronDownIcon size={16} className="settings-chevron" />
-            </button>
-            <div className="profile-mood-options" id={moodOptionsId} hidden={!moodOpen}>
-              {renderMoodOptions(false)}
-            </div>
-
             <motion.button
               type="button"
               whileTap={{ scale: 0.98 }}
@@ -714,14 +740,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         title={`${mode.profileName} · ${mode.label}`}
         actions={[
           {
-            id: 'mood',
-            label: 'Статус в Мосте',
-            hint: mood.text,
-            icon: <MoodIcon emoji={mood.emoji} />,
-            onSelect: () => {
-              setMoodOpen(false);
-              setSettingsSheet('mood');
-            },
+            id: 'status',
+            label: 'Статус',
+            hint: status.text,
+            icon: <StatusIndicator {...status} />,
+            onSelect: () => openStatusSheet(menuButtonRef.current),
           },
           {
             id: 'copy',
@@ -752,17 +775,80 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onClose={() => setMenuAnchor(null)}
       />
 
-      <BottomSheet
-        open={Boolean(settingsSheet)}
-        onClose={closeSettingsSheet}
-        ariaLabel={settingsSheet === 'mood' ? 'Статус в Мосте' : 'Настройки профиля'}
-      >
-        {settingsSheet === 'mood' && (
-          <div>
-            <h2 className="sheet-title">Статус в Мосте</h2>
-            <div className="profile-mood-options">{renderMoodOptions(true)}</div>
+      <BottomSheet open={statusSheetOpen} onClose={closeStatusSheet} ariaLabel="Статус">
+        <div
+          className="profile-status-sheet"
+          onKeyDown={(event) => {
+            if (event.key !== 'Tab') return;
+            const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input');
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (event.shiftKey ? event.target === first : event.target === last) {
+              event.preventDefault();
+              (event.shiftKey ? last : first).focus();
+            }
+          }}
+        >
+          <div className="profile-status-sheet-header">
+            <button
+              type="button"
+              className="profile-status-close"
+              aria-label="Закрыть"
+              autoFocus
+              onClick={closeStatusSheet}
+            >
+              <CloseIcon size={20} />
+            </button>
+            <h2>Статус</h2>
           </div>
-        )}
+          {customStatusDraft === null ? (
+            <>
+              {PROFILE_STATUS_GROUPS.map((options) => (
+                <div key={options[0].id} className="profile-status-group">
+                  {options.map(renderStatusOption)}
+                </div>
+              ))}
+              <button
+                type="button"
+                className="profile-status-option"
+                aria-pressed={isCustomStatus ? true : undefined}
+                aria-label={isCustomStatus ? `Изменить статус: ${status.text}` : undefined}
+                onClick={editCustomStatus}
+              >
+                <span className="profile-status-option-icon"><StatusIndicator {...PROFILE_CUSTOM_STATUS} /></span>
+                <span className="profile-status-label">{isCustomStatus ? status.text : 'Создать статус'}</span>
+                {isCustomStatus && <CheckIcon size={20} />}
+              </button>
+            </>
+          ) : (
+            <form
+              className="profile-status-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const text = customStatusDraft.trim();
+                if (text) selectStatus({ ...PROFILE_CUSTOM_STATUS, text });
+              }}
+            >
+              <label>
+                Текст статуса
+                <input
+                  type="text"
+                  value={customStatusDraft}
+                  onChange={(event) => setCustomStatusDraft(event.target.value)}
+                  maxLength={PROFILE_STATUS_TEXT_LIMIT}
+                  autoFocus
+                  required
+                />
+              </label>
+              <button type="submit" className="primary-green-btn" disabled={!customStatusDraft.trim()}>
+                Сохранить
+              </button>
+            </form>
+          )}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={Boolean(settingsSheet)} onClose={() => setSettingsSheet(null)} ariaLabel="Настройки профиля">
         {settingsSheet === 'privacy' && (
           <div>
             <h2 className="sheet-title">Конфиденциальность</h2>

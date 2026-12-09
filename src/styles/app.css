@@ -3515,7 +3515,7 @@ button {
 }
 
 [data-weather='sunny'] .profile-sky-gradient--sunny,
-[data-weather='storm'] .profile-sky-gradient--storm,
+:is([data-weather='storm'], [data-weather='rainy']) .profile-sky-gradient--storm,
 [data-weather='sunset'] .profile-sky-gradient--sunset,
 [data-weather='night'] .profile-sky-gradient--night {
   opacity: 1;
@@ -3527,9 +3527,15 @@ button {
   transition: opacity var(--profile-weather-transition), filter var(--profile-weather-transition);
 }
 
-.profile-sky[data-weather='storm'] {
+.profile-sky:is([data-weather='storm'], [data-weather='rainy']) {
   --profile-cloud-opacity: 0.9;
   --profile-cloud-filter: brightness(0.59) saturate(0.62);
+  --profile-rain-opacity: 0.68;
+}
+
+.profile-sky[data-weather='rainy'] {
+  --profile-cloud-filter: brightness(0.73) saturate(0.62);
+  --profile-rain-opacity: 0.45;
 }
 
 .profile-sky[data-weather='sunset'] {
@@ -3650,15 +3656,15 @@ button {
   opacity: 0.51;
 }
 
-[data-weather='storm'] .profile-sky-rain {
-  opacity: 0.68;
+:is([data-weather='storm'], [data-weather='rainy']) .profile-sky-rain {
+  opacity: var(--profile-rain-opacity);
 }
 
-[data-weather='storm'] .profile-sky-rain::before {
+:is([data-weather='storm'], [data-weather='rainy']) .profile-sky-rain::before {
   animation: profileRainFall 0.48s linear infinite;
 }
 
-[data-weather='storm'] .profile-sky-rain::after {
+:is([data-weather='storm'], [data-weather='rainy']) .profile-sky-rain::after {
   animation: profileRainFall 0.72s linear infinite;
 }
 
@@ -3926,6 +3932,41 @@ button {
   color: var(--ink-primary);
 }
 
+.profile-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  max-width: 100%;
+  margin: 10px auto 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--bg-subpage);
+  color: var(--ink-primary);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.profile-status-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.profile-status-chevron {
+  color: var(--ink-secondary);
+}
+
+.profile-status-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .profile-interests {
   display: flex;
   flex-wrap: nowrap;
@@ -4144,8 +4185,7 @@ button {
   background: var(--bg-surface-soft);
 }
 
-.settings-row + .settings-row,
-.profile-mood-options + .settings-row {
+.settings-row + .settings-row {
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -4182,40 +4222,113 @@ button {
   color: var(--ink-secondary);
 }
 
-.profile-status-value {
-  display: block;
-  color: var(--ink-secondary);
-  font-size: 12px;
-  line-height: 17px;
+.ios-sheet-backdrop:has(.profile-status-sheet) {
+  background: rgba(14, 16, 22, 0.65);
 }
 
-.profile-status-row[aria-expanded='true'] .settings-chevron {
-  rotate: 180deg;
+.ios-bottom-sheet:has(.profile-status-sheet) {
+  border: none;
+  border-radius: 24px 24px 0 0;
+  background: var(--bg-surface);
+  box-shadow: none;
 }
 
-.profile-mood-options:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 12px 12px;
+.ios-bottom-sheet:has(.profile-status-sheet) .ios-sheet-body {
+  padding-top: 0;
 }
 
-.profile-mood-option {
-  min-height: 32px;
-  padding: 5px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  color: var(--ink-strong);
-  font-size: 12px;
-  display: inline-flex;
+.profile-status-sheet-header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  gap: 6px;
+  margin-bottom: 14px;
 }
 
-.profile-mood-option[aria-pressed='true'] {
-  border-color: var(--accent-green);
-  background: var(--bg-green-soft);
-  color: var(--ink-green);
+.profile-status-sheet-header h2 {
+  margin: 0;
+  color: var(--ink-strong);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.profile-status-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--ink-secondary);
+}
+
+.profile-status-group + .profile-status-group {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 5px;
+  padding-top: 5px;
+}
+
+.profile-status-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 1px 3px;
+  border-radius: 8px;
+  color: var(--ink-primary);
+  font-size: 15px;
+  text-align: left;
+}
+
+.profile-status-option:hover,
+.profile-status-close:hover {
+  background: var(--bg-surface-soft);
+}
+
+.profile-status-option-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  font-size: 17px;
+}
+
+.profile-status-option .profile-status-dot {
+  width: 12px;
+  height: 12px;
+}
+
+.profile-status-option .profile-status-label {
+  flex: 1;
+}
+
+.profile-status-sheet :is(button, input):focus-visible {
+  outline: 2px solid var(--accent-green);
+  outline-offset: -2px;
+}
+
+.profile-status-form label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.profile-status-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-input);
+  color: var(--ink-primary);
+  font-size: 16px;
+}
+
+.profile-status-form button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4226,8 +4339,8 @@ button {
   .profile-cloud-track,
   [data-weather='night'] .profile-sky-stars::before,
   [data-weather='night'] .profile-sky-stars::after,
-  [data-weather='storm'] .profile-sky-rain::before,
-  [data-weather='storm'] .profile-sky-rain::after,
+  :is([data-weather='storm'], [data-weather='rainy']) .profile-sky-rain::before,
+  :is([data-weather='storm'], [data-weather='rainy']) .profile-sky-rain::after,
   [data-weather='storm'] .profile-sky-lightning {
     animation: none;
   }
