@@ -3587,55 +3587,18 @@ button {
   color: var(--ink-green);
 }
 
-.swipe-deck-stage:focus-visible,
-.swipe-deck-undo:focus-visible {
+.swipe-deck-stage:focus-visible {
   outline: 2px solid var(--accent-green);
   outline-offset: 2px;
-}
-
-.swipe-deck-stage:focus-visible {
   border-radius: 20px;
 }
 
-.swipe-deck-undo {
-  flex: 0 0 32px;
-  height: 32px;
-  border-radius: var(--radius-pill);
-  color: var(--ink-secondary);
-  font-size: 22px;
-  line-height: 1;
-}
-
-.swipe-deck-undo:hover {
-  color: var(--ink-heading);
-}
-
-.swipe-deck-undo[aria-disabled='true'] {
-  color: var(--ink-muted);
-  cursor: default;
-}
-
-.swipe-deck-feedback {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding-inline: 2px;
-  color: var(--ink-secondary);
-  font-size: 12px;
-  line-height: 1.25;
-}
-
-.swipe-deck-result {
-  display: flex;
-  flex: 1;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.swipe-deck-result strong {
-  flex: none;
-  color: var(--ink-green);
+.swipe-deck-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 @media (max-width: 360px) {

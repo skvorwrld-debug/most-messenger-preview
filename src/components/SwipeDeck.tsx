@@ -165,7 +165,6 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [returning, setReturning] = useState<Direction>();
   const audio = useRef<AudioContext | null>(null);
-  const stage = useRef<HTMLDivElement>(null);
   const next = history.length;
   const lastDirection = history[next - 1];
   const lastCard = cards[next - 1];
@@ -227,7 +226,6 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
   const undo = () => {
     if (flight || lastDirection === undefined) return;
     playSound(true);
-    stage.current?.focus({ preventScroll: true });
     setReturning(lastDirection);
     setHistory(history.slice(0, -1));
   };
@@ -249,15 +247,21 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
       </div>
 
       <div
-        ref={stage}
         className="swipe-deck-stage"
         role="group"
         aria-label="Карточки опросов. Стрелка влево — пропустить, стрелка вправо — проголосовать"
-        aria-keyshortcuts="ArrowLeft ArrowRight"
-        tabIndex={finished ? -1 : 0}
+        aria-keyshortcuts="ArrowLeft ArrowRight Control+Z Meta+Z"
+        tabIndex={0}
         onKeyDown={(event) => {
-          if (finished || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          if (event.altKey || event.shiftKey) return;
+          if (event.ctrlKey || event.metaKey) {
+            if (event.code === 'KeyZ' && lastDirection !== undefined) {
+              event.preventDefault();
+              if (!event.repeat) undo();
+            }
+            return;
+          }
+          if (!finished && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
             event.preventDefault();
             if (!event.repeat) swipe(event.key === 'ArrowLeft' ? -1 : 1);
           }
@@ -288,27 +292,10 @@ export function SwipeDeck({ title, cards, storageKey }: SwipeDeckProps) {
         })}
       </div>
 
-      <div className="swipe-deck-feedback">
-        <div className="swipe-deck-result" role="status" aria-atomic="true">
-          {lastCard ? (
-            <>
-              <span>{lastCard.community} · {lastDirection === 1 ? 'Голос учтён' : 'Пропущено'}</span>
-              {percent !== null && <strong>{percent}% за</strong>}
-            </>
-          ) : <span>Влево — пропустить · Вправо — за</span>}
-        </div>
-        {lastCard && (
-          <button
-            type="button"
-            className="swipe-deck-undo"
-            aria-label="Отменить последнее действие"
-            title="Отменить последнее действие"
-            aria-disabled={Boolean(flight)}
-            onClick={undo}
-          >
-            ↺
-          </button>
-        )}
+      <div className="swipe-deck-status" role="status" aria-atomic="true">
+        {lastCard && (percent === null
+          ? `${lastCard.community} · Пропущено`
+          : `${lastCard.community} · Голос учтён, ${percent}% за`)}
       </div>
     </section>
   );
