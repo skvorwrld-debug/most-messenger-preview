@@ -3457,7 +3457,8 @@ button {
 
 .profile-sky-hero {
   position: absolute;
-  inset: 0 0 -8px;
+  inset: 0 0 auto;
+  height: 485px;
   isolation: isolate;
   overflow: hidden;
   pointer-events: none;
@@ -3467,11 +3468,14 @@ button {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg,
-    transparent 53%,
-    color-mix(in srgb, var(--bg-surface) 94%, transparent) 82%,
-    var(--bg-surface)
-  );
+  /* Soften the sky behind the centered profile text before the full-width fade. */
+  background:
+    linear-gradient(180deg, transparent 375px, var(--bg-surface)),
+    radial-gradient(ellipse 96% 210px at 50% 445px,
+      var(--bg-surface),
+      color-mix(in srgb, var(--bg-surface) 97%, transparent) 56%,
+      transparent
+    );
 }
 
 .profile-sky {
@@ -4007,6 +4011,7 @@ button {
 }
 
 .profile-memories {
+  position: relative;
   margin-top: 30px;
   margin-bottom: 28px;
 }
