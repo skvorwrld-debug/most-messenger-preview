@@ -331,7 +331,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const compactIdentityScale = useTransform(smoothScrollY, COMPACT_IDENTITY_SCROLL_RANGE, [0.85, 1]);
   const compactIdentityOpacity = useTransform(scrollY, COMPACT_IDENTITY_SCROLL_RANGE, [0, 1]);
   const topbarOpacity = useTransform(scrollY, [0, 110], [0, 1]);
-  const skyY = useTransform(smoothScrollY, [0, 150], [0, -36]);
+  const skyDrift = useTransform(smoothScrollY, [0, 150], [0, -36]);
+  // Keep the sky behind the sticky controls while the profile content scrolls over it.
+  const skyY = useTransform(() => Math.max(0, scrollY.get()) + (reduceMotion ? 0 : skyDrift.get()));
   const skyOpacity = useTransform(scrollY, [105, 150], [1, 0]);
   const leftMemoryTilt = useTransform(smoothScrollY, [0, 280], [0, 3.5]);
   const rightMemoryTilt = useTransform(smoothScrollY, [0, 280], [0, -3.5]);
@@ -441,7 +443,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </motion.div>
           <TactileActionButton
             icon={MoreHorizontalIcon}
-            accent="indigo"
             onClick={(e) => {
               menuButtonRef.current = e.currentTarget;
               const rect = e.currentTarget.getBoundingClientRect();
@@ -453,12 +454,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           />
         </div>
 
-        <div className="profile-hero">
-          <div className="profile-sky-anchor" aria-hidden="true">
+        <div className="profile-upper">
+          <div className="profile-sky-hero" aria-hidden="true">
             <motion.div
               className="profile-sky"
               data-weather={weather}
-              style={{ y: reduceMotion ? 0 : skyY, opacity: skyOpacity }}
+              style={{ y: skyY, opacity: skyOpacity }}
             >
               <div className="profile-sky-gradients">
                 {PROFILE_SKY_MOODS.map((sky) => (
@@ -480,62 +481,64 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="profile-sky-rain" />
             </motion.div>
           </div>
-          <div className="profile-hero-art">
-            <motion.div
-              className="profile-avatar-motion"
-              style={{
-                opacity: heroAvatarOpacity,
-                y: reduceMotion ? 0 : heroAvatarY,
-                scale: reduceMotion ? 1 : heroAvatarScale,
-              }}
-            >
+          <div className="profile-hero">
+            <div className="profile-hero-art">
               <motion.div
-                key={mode.id}
-                className="profile-avatar-wrap"
-                initial={reduceMotion ? false : { scale: 0.94, opacity: 0.7 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={IOS_POPOVER_SPRING}
+                className="profile-avatar-motion"
+                style={{
+                  opacity: heroAvatarOpacity,
+                  y: reduceMotion ? 0 : heroAvatarY,
+                  scale: reduceMotion ? 1 : heroAvatarScale,
+                }}
               >
-                <img src={ASSETS.profileAvatar} alt="" />
+                <motion.div
+                  key={mode.id}
+                  className="profile-avatar-wrap"
+                  initial={reduceMotion ? false : { scale: 0.94, opacity: 0.7 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={IOS_POPOVER_SPRING}
+                >
+                  <img src={ASSETS.profileAvatar} alt="" />
+                </motion.div>
               </motion.div>
-            </motion.div>
 
-            {PROFILE_STICKERS.map((sticker) => (
-              <ProfileSticker
-                key={sticker.id}
-                sticker={sticker}
-                clipId={`${stickerClipPrefix}-${sticker.id}`}
-                scrollY={scrollY}
-                reduceMotion={reduceMotion}
-              />
-            ))}
+              {PROFILE_STICKERS.map((sticker) => (
+                <ProfileSticker
+                  key={sticker.id}
+                  sticker={sticker}
+                  clipId={`${stickerClipPrefix}-${sticker.id}`}
+                  scrollY={scrollY}
+                  reduceMotion={reduceMotion}
+                />
+              ))}
+            </div>
           </div>
-        </div>
 
-        <header className="profile-identity">
-          <motion.h1
-            key={`name-${mode.id}`}
-            className="profile-name"
-            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            {mode.profileName}
-          </motion.h1>
-          <p className="profile-stats">345 контактов</p>
-          <button
-            type="button"
-            className="profile-status-pill"
-            aria-haspopup="dialog"
-            aria-expanded={statusSheetOpen}
-            aria-label={`Статус: ${status.text}`}
-            onClick={(event) => openStatusSheet(event.currentTarget)}
-          >
-            <StatusIndicator {...status} />
-            <span className="profile-status-label">{status.text}</span>
-            <ChevronDownIcon size={14} className="profile-status-chevron" />
-          </button>
-        </header>
+          <header className="profile-identity">
+            <motion.h1
+              key={`name-${mode.id}`}
+              className="profile-name"
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              {mode.profileName}
+            </motion.h1>
+            <p className="profile-stats">345 контактов</p>
+            <button
+              type="button"
+              className="profile-status-pill"
+              aria-haspopup="dialog"
+              aria-expanded={statusSheetOpen}
+              aria-label={`Статус: ${status.text}`}
+              onClick={(event) => openStatusSheet(event.currentTarget)}
+            >
+              <StatusIndicator {...status} />
+              <span className="profile-status-label">{status.text}</span>
+              <ChevronDownIcon size={14} className="profile-status-chevron" />
+            </button>
+          </header>
+        </div>
 
         <section className="profile-memories" aria-labelledby={memoriesTitleId}>
           <h2 id={memoriesTitleId}>Воспоминания дня</h2>

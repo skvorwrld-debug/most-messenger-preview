@@ -3446,33 +3446,49 @@ button {
   padding-bottom: calc(var(--safe-bottom, 28px) + 96px);
 }
 
+.profile-upper,
 .profile-hero {
   position: relative;
+}
+
+.profile-hero {
   height: var(--profile-hero-height);
 }
 
-.profile-sky-anchor {
-  position: sticky;
-  top: 0;
-  height: 0;
+.profile-sky-hero {
+  position: absolute;
+  inset: 0 0 -8px;
+  isolation: isolate;
+  overflow: hidden;
   pointer-events: none;
 }
 
+.profile-sky-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,
+    transparent 53%,
+    color-mix(in srgb, var(--bg-surface) 94%, transparent) 82%,
+    var(--bg-surface)
+  );
+}
+
 .profile-sky {
-  --profile-sunny-gradient: linear-gradient(180deg, #4ea8f6, #93cefb 62%, #fff);
-  --profile-storm-gradient: linear-gradient(180deg, #263447, #52647c 65%, #fff);
+  --profile-sunny-gradient: linear-gradient(180deg, #4ea8f6, #93cefb 62%, var(--bg-surface));
+  --profile-storm-gradient: linear-gradient(180deg, #263447, #52647c 65%, var(--bg-surface));
+  --profile-sunset-gradient: linear-gradient(180deg, #ff8a5b, #ffd180 62%, var(--bg-surface));
   --profile-cloud-opacity: 0.94;
   --profile-cloud-filter: brightness(1.07) saturate(0.7);
   --profile-weather-transition: 0.8s ease;
   position: absolute;
-  inset: 0 0 auto;
-  height: var(--profile-hero-height);
-  overflow: hidden;
+  inset: 0;
 }
 
 [data-theme='dark'] .profile-sky {
-  --profile-sunny-gradient: linear-gradient(180deg, #162c46, #1c1f26);
-  --profile-storm-gradient: linear-gradient(180deg, #0d131d, #1c1f26);
+  --profile-sunny-gradient: linear-gradient(180deg, #162c46, var(--bg-surface));
+  --profile-storm-gradient: linear-gradient(180deg, #0d131d, var(--bg-surface));
+  --profile-sunset-gradient: linear-gradient(180deg, #39232c, #774432 62%, var(--bg-surface));
   --profile-cloud-opacity: 0.6;
   --profile-cloud-filter: brightness(0.72) saturate(0.72);
 }
@@ -3507,7 +3523,7 @@ button {
 }
 
 .profile-sky-gradient--sunset {
-  background: linear-gradient(180deg, #ff8a5b, #ffd180 62%, var(--bg-surface));
+  background: var(--profile-sunset-gradient);
 }
 
 .profile-sky-gradient--night {
@@ -3541,6 +3557,11 @@ button {
 .profile-sky[data-weather='sunset'] {
   --profile-cloud-opacity: 0.74;
   --profile-cloud-filter: brightness(0.98) saturate(0.9) sepia(0.26);
+}
+
+[data-theme='dark'] .profile-sky[data-weather='sunset'] {
+  --profile-cloud-opacity: 0.6;
+  --profile-cloud-filter: brightness(0.6) saturate(0.9) sepia(0.26);
 }
 
 .profile-sky[data-weather='night'] {
@@ -3712,6 +3733,7 @@ button {
   height: var(--profile-topbar-height);
   margin-bottom: calc(-1 * var(--profile-topbar-height));
   padding: var(--profile-topbar-padding-top) var(--profile-topbar-gutter) 1px;
+  color: #111318;
 }
 
 .profile-topbar-backdrop {
@@ -3731,25 +3753,29 @@ button {
 }
 
 .profile-view .profile-topbar .profile-topbar-mode .mode-trigger {
-  padding: 0 11px !important;
-  background: #fff !important;
-  border: 1px solid rgba(32, 50, 69, 0.1) !important;
-  color: #203245 !important;
+  color: inherit !important;
   font-size: 15px !important;
   line-height: 20px !important;
   letter-spacing: normal !important;
 }
 
-.profile-topbar .mode-trigger-chevron {
-  color: #203245;
+.profile-topbar .mode-trigger-chevron,
+.profile-topbar > .tactile-action-btn,
+.profile-topbar > .tactile-action-btn:enabled:hover {
+  color: inherit;
+}
+
+.profile-topbar button:not(:disabled) {
+  transition-property: transform;
 }
 
 .profile-topbar > .tactile-action-btn {
   justify-self: end;
 }
 
+[data-theme='dark'] .profile-topbar,
 .profile-view[data-dark-sky] .profile-topbar {
-  --ink-indigo: #c7c1ff;
+  color: #fff;
 }
 
 .iphone-screen:has(.sidebar-pane:not([inert]) .profile-view[data-dark-sky]) > .iphone-statusbar {
