@@ -522,7 +522,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {mode.profileName}
           </motion.h1>
           <p className="profile-stats">345 контактов</p>
-          <p className="profile-bio">Дизайн интерфейсов · Путешествия и кино</p>
           <button
             type="button"
             className="profile-status-pill"
