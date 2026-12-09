@@ -232,6 +232,48 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
 const PROFILE_SKY_MOODS = ['sunny', 'storm', 'sunset', 'night'] as const;
 type ProfileWeather = (typeof PROFILE_SKY_MOODS)[number] | 'rainy';
 
+const PROFILE_CLOUD_TEXTURE = assetUrl('assets/profile/clouds.png');
+
+const ProfileCloudBand: React.FC<{ layer: 'far' | 'near' }> = ({ layer }) => {
+  const cloudBankId = useId();
+  const cloudPuffId = useId();
+
+  return (
+    <div className={`profile-cloud-band profile-cloud-band--${layer}`}>
+      <svg className="profile-cloud-track" viewBox="0 0 3600 450" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <defs>
+          <radialGradient id={cloudPuffId}>
+            <stop stopColor="#edf4ff" stopOpacity="0.44" />
+            <stop offset="1" stopColor="#dce8f8" stopOpacity="0" />
+          </radialGradient>
+          <g id={cloudBankId}>
+            <g fill={`url(#${cloudPuffId})`}>
+              <ellipse cx="154" cy="142" rx="154" ry="108" />
+              <ellipse cx="279" cy="168" rx="148" ry="77" />
+              <ellipse cx="551" cy="384" rx="169" ry="66" />
+              <ellipse cx="706" cy="355" rx="181" ry="95" />
+            </g>
+            {/* Overlap the mirrored image edges to prevent a hairline at fractional positions. */}
+            <image
+              href={PROFILE_CLOUD_TEXTURE}
+              x="-2"
+              y="-1"
+              width="904"
+              height="452"
+              preserveAspectRatio="xMidYMid slice"
+            />
+          </g>
+        </defs>
+        {/* Mirror each bank at the join and repeat the pair for a seamless loop. */}
+        <use href={`#${cloudBankId}`} />
+        <use href={`#${cloudBankId}`} transform="translate(1800 0) scale(-1 1)" />
+        <use href={`#${cloudBankId}`} x="1800" />
+        <use href={`#${cloudBankId}`} transform="translate(3600 0) scale(-1 1)" />
+      </svg>
+    </div>
+  );
+};
+
 interface ProfileStatus {
   id: string;
   text: string;
@@ -468,14 +510,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
               <div className="profile-sky-stars" />
               <div className="profile-clouds">
-                {(['far', 'near'] as const).map((layer) => (
-                  <div key={layer} className={`profile-cloud-band profile-cloud-band--${layer}`}>
-                    <div className="profile-cloud-track">
-                      <span />
-                      <span />
-                    </div>
-                  </div>
-                ))}
+                <ProfileCloudBand layer="far" />
+                <ProfileCloudBand layer="near" />
               </div>
               <div className="profile-sky-lightning" />
               <div className="profile-sky-rain" />

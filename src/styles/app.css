@@ -3575,44 +3575,33 @@ button {
 
 .profile-cloud-band {
   position: absolute;
+  inset-inline: 0;
+  height: var(--cloud-band-height);
+  overflow: hidden;
   mask-image: linear-gradient(transparent, #000 22% 72%, transparent);
 }
 
 .profile-cloud-band--far {
   --cloud-duration: 44s;
   --cloud-phase: -14s;
-  inset: 22px 0 45px;
+  --cloud-band-height: 180px;
+  top: 24px;
   opacity: 0.66;
 }
 
 .profile-cloud-band--near {
   --cloud-duration: 28s;
   --cloud-phase: -4s;
-  inset: 74px 0 0;
+  --cloud-band-height: 240px;
+  top: 130px;
 }
 
 .profile-cloud-track {
-  display: flex;
-  width: 400%;
+  display: block;
+  /* Four banks, each twice as wide as it is tall. */
+  width: max(400%, calc(8 * var(--cloud-band-height)));
   height: 100%;
   animation: cloudDrift var(--cloud-duration) linear var(--cloud-phase) infinite;
-}
-
-.profile-cloud-track > span {
-  display: flex;
-  width: 50%;
-}
-
-/* Mirror each image at the join and repeat the pair for a seamless loop. */
-.profile-cloud-track > span::before,
-.profile-cloud-track > span::after {
-  content: '';
-  width: 50%;
-  background: url('/assets/profile/clouds.png') center / 100% 100% no-repeat;
-}
-
-.profile-cloud-track > span::after {
-  transform: scaleX(-1);
 }
 
 @keyframes cloudDrift {
