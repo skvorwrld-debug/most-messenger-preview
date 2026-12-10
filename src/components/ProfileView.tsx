@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import {
   LayoutGroup,
   motion,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -9,6 +10,7 @@ import {
   useTransform,
   type MotionStyle,
   type MotionValue,
+  type Variants,
 } from 'framer-motion';
 import { ASSETS, assetUrl } from '../data/assets';
 import { AppModeConfig } from '../types';
@@ -173,8 +175,32 @@ interface ProfileStickerProps {
   reduceMotion: boolean;
 }
 
+const ProfileStickerArtwork: React.FC<Pick<ProfileStickerProps, 'sticker' | 'clipId'>> = ({ sticker, clipId }) => {
+  const { offset: [spriteX, spriteY], contour, detail } = sticker;
+  return (
+    <motion.svg
+      viewBox="0 0 240 240"
+      aria-hidden="true"
+      focusable="false"
+      variants={STICKER_GESTURES}
+      transition={STICKER_TAP_SPRING}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={contour} />
+        </clipPath>
+      </defs>
+      <path className="profile-sticker-cutout" d={contour} vectorEffect="non-scaling-stroke" />
+      <g clipPath={`url(#${clipId})`}>
+        <image href={PROFILE_STICKER_SPRITE} x={-spriteX} y={-spriteY} width={480} height={480} />
+        {detail}
+      </g>
+    </motion.svg>
+  );
+};
+
 const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scrollY, reduceMotion }) => {
-  const { id, label, offset: [spriteX, spriteY], contour, detail, scatter, floatDirection } = sticker;
+  const { id, label, scatter, floatDirection } = sticker;
   const floatY = floatDirection * STICKER_FLOAT_DISTANCE;
   const x = useTransform(scrollY, STICKER_SCROLL_RANGE, [0, scatter.x]);
   // The upper pair offsets most of the native scroll so it clears the navbar while fading.
@@ -206,24 +232,7 @@ const ProfileSticker: React.FC<ProfileStickerProps> = ({ sticker, clipId, scroll
           },
         }}
       >
-        <motion.svg
-          viewBox="0 0 240 240"
-          aria-hidden="true"
-          focusable="false"
-          variants={STICKER_GESTURES}
-          transition={STICKER_TAP_SPRING}
-        >
-          <defs>
-            <clipPath id={clipId}>
-              <path d={contour} />
-            </clipPath>
-          </defs>
-          <path className="profile-sticker-cutout" d={contour} vectorEffect="non-scaling-stroke" />
-          <g clipPath={`url(#${clipId})`}>
-            <image href={PROFILE_STICKER_SPRITE} x={-spriteX} y={-spriteY} width={480} height={480} />
-            {detail}
-          </g>
-        </motion.svg>
+        <ProfileStickerArtwork sticker={sticker} clipId={clipId} />
       </motion.div>
     </motion.button>
   );
@@ -330,48 +339,116 @@ const StatusIndicator: React.FC<Pick<ProfileStatus, 'emoji' | 'dotColor'>> = ({ 
   return emoji ? <span aria-hidden="true">{emoji}</span> : null;
 };
 
-const PROFILE_STORY_FEATURED = [
-  { src: ASSETS.feedCoffee, label: 'Кофе' },
-  { src: ASSETS.feedMountains, label: 'Горы' },
-  { src: ASSETS.feedFashion, label: 'Уличная мода' },
+const FEATURED_MOMENT_ALBUMS = [
+  { src: ASSETS.feedCoffee, title: 'Кофе и утро', count: 12 },
+  { src: ASSETS.feedMountains, title: 'Горы', count: 18 },
+  { src: assetUrl('assets/chat-photos/birthday-4.jpg'), title: 'Встречи', count: 24 },
 ] as const;
 
-const PROFILE_STORY_MORE = [
-  { src: ASSETS.feedSneakers, label: 'Кроссовки' },
-  { src: ASSETS.matDog, label: 'Собака' },
-  { src: ASSETS.matInterior, label: 'Интерьер' },
+const MORE_MOMENT_ALBUMS = [
+  { src: ASSETS.feedSneakers, title: 'Прогулки', count: 9 },
+  { src: ASSETS.matDog, title: 'Питомцы', count: 16 },
+  { src: ASSETS.matInterior, title: 'Дома', count: 10 },
 ] as const;
 
-const STORY_GRID_SCROLL_RANGE = [40, 180];
+const DISK_LOGO = assetUrl('assets/yandex-disk-logo.png');
+const MOMENTS_SCROLL_THRESHOLD = 60;
+const MOMENTS_SPRING = { stiffness: 280, damping: 34 };
 
-const ProfileStories: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boolean }> = ({ scrollY, reduceMotion }) => {
+const ProfileMoments: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boolean }> = ({ scrollY, reduceMotion }) => {
   const titleId = useId();
-  const progress = useTransform(scrollY, STORY_GRID_SCROLL_RANGE, [0, 1], {
-    ease: reduceMotion ? (value) => Number(value > 0) : undefined,
-  });
+  const albumsId = useId();
+  const pastThreshold = useRef(scrollY.get() > MOMENTS_SCROLL_THRESHOLD);
+  const [expanded, setExpanded] = useState(pastThreshold.current);
+  const immediateProgress = useMotionValue(Number(expanded));
+  const springProgress = useSpring(immediateProgress, MOMENTS_SPRING);
+  const progress = useTransform(reduceMotion ? immediateProgress : springProgress, [0, 1], [0, 1]);
   const moreVisibility = useTransform(progress, (value) => value > 0 ? 'visible' : 'hidden');
 
-  const renderStory = ({ src, label }: { src: string; label: string }) => (
-    <motion.div
-      key={src}
-      className="profile-story-card"
-      tabIndex={-1}
-      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-    >
-      <img src={src} alt={label} draggable={false} />
-    </motion.div>
+  useMotionValueEvent(scrollY, 'change', (value) => {
+    const past = value > MOMENTS_SCROLL_THRESHOLD;
+    if (past !== pastThreshold.current) {
+      pastThreshold.current = past;
+      setExpanded(past);
+    }
+  });
+
+  useEffect(() => {
+    immediateProgress.set(Number(expanded));
+  }, [expanded, immediateProgress]);
+
+  const renderAlbum = ({ src, title, count }: { src: string; title: string; count: number }) => (
+    <figure key={src} className="profile-moments-album">
+      <img src={src} alt={expanded ? '' : title} draggable={false} />
+      <figcaption className="profile-moments-caption" aria-hidden={!expanded}>
+        <strong>{title}</strong>
+        <span>{count} фото</span>
+      </figcaption>
+    </figure>
   );
 
   return (
-    <section className="profile-stories" aria-labelledby={titleId}>
-      <h2 id={titleId}>Публикации</h2>
-      <p>Истории и моменты профиля</p>
-      <motion.div className="profile-story-grid" style={{ '--story-grid-progress': progress } as MotionStyle}>
-        {PROFILE_STORY_FEATURED.map(renderStory)}
-        <motion.div className="profile-story-more" style={{ visibility: moreVisibility }}>
-          {PROFILE_STORY_MORE.map(renderStory)}
+    <section className="profile-moments" aria-labelledby={titleId}>
+      <h2 id={titleId}><img src={DISK_LOGO} width={22} height={22} alt="" />Моменты</h2>
+      <p className="profile-moments-subtitle">Подборки фото из Яндекс Диска и чатов</p>
+      <div className="profile-moments-panel">
+        <motion.div id={albumsId} className="profile-moments-grid" style={{ '--moments-progress': progress } as MotionStyle}>
+          {FEATURED_MOMENT_ALBUMS.map(renderAlbum)}
+          <motion.div className="profile-moments-more" style={{ visibility: moreVisibility }} aria-hidden={!expanded}>
+            {MORE_MOMENT_ALBUMS.map(renderAlbum)}
+          </motion.div>
         </motion.div>
-      </motion.div>
+      </div>
+      <button
+        type="button"
+        className="profile-moments-toggle"
+        aria-label={expanded ? 'Свернуть альбомы' : 'Показать все альбомы'}
+        aria-expanded={expanded}
+        aria-controls={albumsId}
+        onClick={() => setExpanded((value) => !value)}
+      >
+        <ChevronDownIcon size={16} />
+      </button>
+    </section>
+  );
+};
+
+const WEEKLY_DIGEST = [
+  { sticker: PROFILE_STICKERS[3], title: '142 сообщения разобрано', detail: '3 задачи в Планах' },
+  { sticker: PROFILE_STICKERS[2], title: 'Свадьба', detail: 'Утверждены смета и площадка' },
+  { sticker: PROFILE_STICKERS[0], title: '4 заметки сохранено', detail: 'Из Ленты' },
+] as const;
+
+const DIGEST_ITEM_VARIANTS: Variants = {
+  hidden: { opacity: 0, y: 7 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.22, ease: 'easeOut' } },
+};
+
+const ProfileWeeklyDigest: React.FC<{ scrollRoot: React.RefObject<HTMLDivElement | null>; reduceMotion: boolean }> = ({
+  scrollRoot,
+  reduceMotion,
+}) => {
+  const titleId = useId();
+  return (
+    <section className="profile-weekly-digest" aria-labelledby={titleId}>
+      <h2 id={titleId}>Итоги недели от Моста</h2>
+      <motion.ul
+        className="profile-digest-list"
+        initial={reduceMotion ? false : 'hidden'}
+        animate={reduceMotion ? 'visible' : undefined}
+        whileInView={reduceMotion ? undefined : 'visible'}
+        viewport={{ root: scrollRoot, once: true, amount: 0.18 }}
+        variants={{ visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.075 } } }}
+      >
+        {WEEKLY_DIGEST.map(({ sticker, title, detail }) => (
+          <motion.li key={title} className="profile-digest-card" variants={DIGEST_ITEM_VARIANTS}>
+            <div className="profile-digest-sticker">
+              <ProfileStickerArtwork sticker={sticker} clipId={`${titleId}-${sticker.id}`} />
+            </div>
+            <div><h3>{title}</h3><p>{detail}</p></div>
+          </motion.li>
+        ))}
+      </motion.ul>
     </section>
   );
 };
@@ -609,7 +686,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </header>
         </div>
 
-        <ProfileStories scrollY={reduceMotion ? scrollY : smoothScrollY} reduceMotion={reduceMotion} />
+        <ProfileMoments scrollY={scrollY} reduceMotion={reduceMotion} />
+        <ProfileWeeklyDigest scrollRoot={profileRef} reduceMotion={reduceMotion} />
 
         <div className="profile-cards-wrap">
           <div className="settings-card">
