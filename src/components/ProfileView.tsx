@@ -349,14 +349,13 @@ const MOMENT_ALBUMS = [
 
 const DISK_LOGO = assetUrl('assets/yandex-disk-logo.png');
 const MOMENTS_SCROLL_THRESHOLD = 60;
+const MOMENTS_FAN_ROTATION = [-1.5, -2.5, 1.5];
+const MOMENTS_SPRING = { type: 'spring', stiffness: 420, damping: 34 } as const;
 const MOMENTS_TRANSITION = {
-  height: { type: 'spring', stiffness: 280, damping: 34 },
+  layout: MOMENTS_SPRING,
+  rotate: MOMENTS_SPRING,
   opacity: { duration: 0.18 },
 } as const;
-const MOMENTS_LAYOUT: Variants = {
-  visible: { height: 'auto', opacity: 1 },
-  hidden: { height: 0, opacity: 0 },
-};
 
 const ProfileMoments: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boolean }> = ({ scrollY, reduceMotion }) => {
   const titleId = useId();
@@ -377,45 +376,49 @@ const ProfileMoments: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boo
     <section className="profile-moments" aria-labelledby={titleId}>
       <h2 id={titleId}><img src={DISK_LOGO} width={22} height={22} alt="" />Моменты</h2>
       <p className="profile-moments-subtitle">Подборки фото из Яндекс Диска и чатов</p>
-      <div id={albumsId} className="profile-moments-albums">
-        <motion.div
-          className="profile-moments-reveal"
-          aria-hidden={expanded}
-          initial={false}
-          animate={expanded ? 'hidden' : 'visible'}
-          variants={MOMENTS_LAYOUT}
-          transition={transition}
+      <motion.div
+        id={albumsId}
+        className="profile-moments-panel"
+        layout={!reduceMotion}
+        layoutDependency={expanded}
+        transition={transition}
+        style={{ borderRadius: 26 }}
+      >
+        <div
+          className="files-grid profile-moments-folders"
+          data-expanded={expanded}
+          role="list"
+          aria-label="Альбомы с фотографиями"
         >
-          <div className="profile-moments-panel">
-            <div className="profile-moments-fan">
-              {MOMENT_ALBUMS.slice(0, 3).map(({ src, title }) => (
-                <figure key={src}><img src={src} alt={title} draggable={false} /></figure>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-        <motion.div
-          className="profile-moments-reveal"
-          aria-hidden={!expanded}
-          initial={false}
-          animate={expanded ? 'visible' : 'hidden'}
-          variants={MOMENTS_LAYOUT}
-          transition={transition}
-        >
-          <div className="files-grid profile-moments-folders" role="list" aria-label="Альбомы с фотографиями">
-            {MOMENT_ALBUMS.map((album) => (
-              <div key={album.src} className="files-folder" role="listitem">
+          {MOMENT_ALBUMS.map((album, index) => {
+            const hidden = !expanded && index >= MOMENTS_FAN_ROTATION.length;
+            return (
+              <motion.div
+                key={album.src}
+                className="files-folder"
+                role="listitem"
+                aria-label={expanded ? undefined : album.title}
+                aria-hidden={hidden || undefined}
+                layout={!reduceMotion}
+                layoutDependency={expanded}
+                initial={false}
+                animate={{
+                  opacity: hidden ? 0 : 1,
+                  rotate: expanded ? 0 : (MOMENTS_FAN_ROTATION[index] ?? 0),
+                }}
+                transition={transition}
+              >
                 <FolderStack
                   title={album.title}
                   previewSrc={album.src}
                   countLabel={`${album.count} фото`}
                   coverStyle={'coverStyle' in album ? album.coverStyle : undefined}
                 />
-              </div>
-            ))}
-          </div>
-        </motion.div>
-      </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </motion.div>
       <button
         type="button"
         className="profile-moments-toggle"
@@ -587,7 +590,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="screen-column-root">
-      <div className="profile-view" ref={profileRef} data-dark-sky={darkSkyBehindTopbar ? '' : undefined}>
+      <motion.div className="profile-view" ref={profileRef} layoutScroll data-dark-sky={darkSkyBehindTopbar ? '' : undefined}>
         <div className="profile-topbar" ref={topbarRef}>
           <motion.div className="profile-topbar-backdrop" style={{ opacity: topbarOpacity }} aria-hidden="true" />
           <div className="profile-topbar-mode" ref={modeControlRef}>
@@ -838,7 +841,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </motion.button>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Top-right Context Menu Popover */}
       <ContextMenuPopover
