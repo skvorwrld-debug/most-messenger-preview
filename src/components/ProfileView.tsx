@@ -38,7 +38,6 @@ import {
   ContextMenuPopover,
   ContextPoint,
   IOS_LAYOUT_SPRING,
-  IOS_POPOVER_SPRING,
   ModeHeaderTrigger,
 } from './MotionPrimitives';
 
@@ -166,6 +165,8 @@ const PROFILE_STICKERS = [
 const PROFILE_SCROLL_SPRING = { stiffness: 520, damping: 46, restDelta: 0.01 };
 const STICKER_SCROLL_RANGE = [0, 100];
 const PROFILE_NAME_FADE_DISTANCE = 18;
+const AVATAR_APPROACH_DISTANCE = 16;
+const DOCKED_AVATAR_REVEAL_DISTANCE = 24;
 
 interface ProfileStickerProps {
   sticker: (typeof PROFILE_STICKERS)[number];
@@ -497,28 +498,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const topbarRef = useRef<HTMLDivElement>(null);
   const heroNameRef = useRef<HTMLHeadingElement>(null);
   const heroAvatarRef = useRef<HTMLDivElement>(null);
-  const avatarSlotRef = useRef<HTMLDivElement>(null);
-  const modeControlRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion() ?? false;
   const { scrollY } = useScroll({ container: profileRef });
   const smoothScrollY = useSpring(scrollY, PROFILE_SCROLL_SPRING);
-  const avatarRoute = useMotionValue({ dx: 0, dy: 0, exit: Infinity, scale: 1, slotWidth: 0 });
-  const avatarProgress = useTransform(() => Math.min(1, Math.max(0, scrollY.get() / avatarRoute.get().exit)));
-  const avatarEasedProgress = useTransform(avatarProgress, (t) => t * (2 - t));
-  const avatarX = useTransform(() => avatarRoute.get().dx * avatarEasedProgress.get());
-  // The hero anchor scrolls with the page. Add that distance back to trace the arc in viewport space.
-  const avatarY = useTransform(() => scrollY.get() + avatarRoute.get().dy * avatarEasedProgress.get() +
-    10 * Math.sin(Math.PI * avatarProgress.get()));
-  const avatarScale = useTransform(() => 1 + (avatarRoute.get().scale - 1) * avatarEasedProgress.get());
-  const avatarLayer = useTransform(avatarProgress, (t) => t > 0 ? 31 : 1);
-  const heroAvatarOpacity = useTransform(avatarProgress, (t) => reduceMotion ? Math.min(1, (1 - t) / 0.15) : Number(t < 1));
-  const dockedAvatarOpacity = useTransform(avatarProgress, (t) => Number(t === 1));
-  const dockedAvatarVisibility = useTransform(dockedAvatarOpacity, (opacity) => opacity === 1 ? 'visible' : 'hidden');
-  const avatarSlotWidth = useTransform(() => avatarRoute.get().slotWidth * (reduceMotion ? dockedAvatarOpacity.get() : avatarEasedProgress.get()));
+  const avatarBounds = useMotionValue({ exit: Infinity, height: 0 });
+  const scrollPastAvatar = useTransform(() => scrollY.get() - avatarBounds.get().exit);
+  const heroAvatarProgress = useTransform(() => {
+    const fadeDistance = avatarBounds.get().height + AVATAR_APPROACH_DISTANCE;
+    return Math.min(1, Math.max(0, 1 + scrollPastAvatar.get() / fadeDistance));
+  });
+  const heroAvatarScale = useTransform(heroAvatarProgress, [0, 1], [1, 0.88]);
+  const heroAvatarOpacity = useTransform(() => reduceMotion ? Number(scrollPastAvatar.get() < 0) : 1 - heroAvatarProgress.get());
+  const dockedAvatarProgress = useTransform(scrollPastAvatar, [0, DOCKED_AVATAR_REVEAL_DISTANCE], [0, 1]);
+  const dockedAvatarOpacity = useTransform(() => reduceMotion ? Number(scrollPastAvatar.get() >= 0) : dockedAvatarProgress.get());
+  const dockedAvatarScale = useTransform(dockedAvatarProgress, [0, 1], [0.72, 1]);
+  const dockedAvatarY = useTransform(dockedAvatarProgress, [0, 1], [4, 0]);
   const heroNameGap = useMotionValue(PROFILE_NAME_FADE_DISTANCE);
   const heroNameOpacity = useTransform(heroNameGap, [0, PROFILE_NAME_FADE_DISTANCE], [0, 1]);
-  const topbarOpacity = useTransform(scrollY, [0, 110], [0, 1]);
+  const topbarOpacity = useTransform(() => {
+    const { exit, height } = avatarBounds.get();
+    // Finish the backdrop fade before the hero avatar passes under the bar.
+    const opaqueBy = Math.max(1, Math.min(110, exit - height));
+    return Math.min(1, Math.max(0, scrollY.get() / opaqueBy));
+  });
   const skyDrift = useTransform(smoothScrollY, [0, 150], [0, -36]);
   // Keep the sky behind the sticky controls while the profile content scrolls over it.
   const skyY = useTransform(() => Math.max(0, scrollY.get()) + (reduceMotion ? 0 : skyDrift.get()));
@@ -551,40 +554,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   useLayoutEffect(() => {
     const topbar = topbarRef.current;
-    const modeTrigger = modeControlRef.current?.querySelector('button');
     const heroName = heroNameRef.current;
     const heroAvatar = heroAvatarRef.current;
-    const avatarSlot = avatarSlotRef.current;
     const profile = profileRef.current;
-    if (!topbar || !modeTrigger || !heroName || !heroAvatar || !avatarSlot || !profile) return;
+    if (!topbar || !heroName || !heroAvatar || !profile) return;
 
     const measureHeader = () => {
       measureHeroName();
       const hero = heroAvatar.getBoundingClientRect();
-      const slot = avatarSlot.getBoundingClientRect();
-      if (!hero.width || !slot.width) return;
+      const height = heroAvatar.offsetHeight;
+      if (!hero.height || !height) return;
 
-      // The app shell scales during tab and sheet transitions. Convert its rects to scroll pixels.
-      const viewportScale = hero.width / heroAvatar.offsetWidth;
+      // Measure the untransformed anchor and account for any scale on the surrounding app shell.
+      const viewportScale = hero.height / height;
       const barBottom = topbar.getBoundingClientRect().bottom;
       const exit = (hero.bottom - barBottom) / viewportScale + profile.scrollTop;
-      avatarRoute.set({
-        dx: (slot.left + slot.width / 2 - hero.left - hero.width / 2) / viewportScale,
-        dy: (slot.top + slot.height / 2 - hero.top - hero.height / 2) / viewportScale - profile.scrollTop,
-        exit: Math.max(1, Math.round(exit * 100) / 100),
-        scale: slot.width / hero.width,
-        slotWidth: slot.width / viewportScale,
-      });
+      avatarBounds.set({ exit: Math.round(exit * 100) / 100, height });
     };
     measureHeader();
     const observer = new ResizeObserver(measureHeader);
-    observer.observe(modeTrigger);
     observer.observe(topbar);
     observer.observe(heroName);
     observer.observe(heroAvatar);
-    observer.observe(avatarSlot);
+    if (heroAvatar.parentElement) observer.observe(heroAvatar.parentElement);
     return () => observer.disconnect();
-  }, [avatarRoute, measureHeroName]);
+  }, [avatarBounds, measureHeroName]);
 
   const themeLabel =
     theme === 'system' ? 'Системная' : theme === 'light' ? 'Светлая' : 'Тёмная';
@@ -637,21 +631,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <motion.div className="profile-view" ref={profileRef} layoutScroll data-dark-sky={darkSkyBehindTopbar ? '' : undefined}>
         <div className="profile-topbar" ref={topbarRef}>
           <motion.div className="profile-topbar-backdrop" style={{ opacity: topbarOpacity }} aria-hidden="true" />
-          <div className="profile-topbar-mode" ref={modeControlRef}>
+          <div className="profile-topbar-mode">
             <ModeHeaderTrigger
               label={mode.label}
               open={modeModalOpen}
               showDot={false}
               onClick={onOpenModeModal}
             />
-            <motion.div className="profile-topbar-avatar-space" style={{ width: avatarSlotWidth }} aria-hidden="true">
-              <motion.div
-                ref={avatarSlotRef}
-                className="profile-topbar-avatar-slot"
-                style={{ opacity: dockedAvatarOpacity, visibility: dockedAvatarVisibility }}
-              >
-                <img src={ASSETS.profileAvatar} alt="" />
-              </motion.div>
+            <motion.div
+              className="profile-topbar-avatar-slot"
+              style={{ opacity: dockedAvatarOpacity, scale: reduceMotion ? 1 : dockedAvatarScale, y: reduceMotion ? 0 : dockedAvatarY }}
+              aria-hidden="true"
+            >
+              <img src={ASSETS.profileAvatar} alt="" />
             </motion.div>
           </div>
           <TactileActionButton
@@ -689,26 +681,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </motion.div>
           </div>
           <div className="profile-hero">
+            <div className="profile-avatar-anchor" ref={heroAvatarRef}>
+              <motion.div
+                className="profile-avatar-wrap"
+                style={{ scale: reduceMotion ? 1 : heroAvatarScale, opacity: heroAvatarOpacity }}
+              >
+                <img src={ASSETS.profileAvatar} alt="" />
+              </motion.div>
+            </div>
             <div className="profile-hero-art">
-              <div className="profile-avatar-anchor" ref={heroAvatarRef}>
-                <motion.div
-                  className="profile-avatar-motion"
-                  style={reduceMotion ? { opacity: heroAvatarOpacity } : {
-                    x: avatarX, y: avatarY, scale: avatarScale, opacity: heroAvatarOpacity, zIndex: avatarLayer,
-                  }}
-                >
-                  <motion.div
-                    key={mode.id}
-                    className="profile-avatar-wrap"
-                    initial={reduceMotion ? false : { scale: 0.94, opacity: 0.7 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={IOS_POPOVER_SPRING}
-                  >
-                    <img src={ASSETS.profileAvatar} alt="" />
-                  </motion.div>
-                </motion.div>
-              </div>
-
               {PROFILE_STICKERS.map((sticker) => (
                 <ProfileSticker
                   key={sticker.id}
