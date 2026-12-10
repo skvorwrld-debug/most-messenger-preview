@@ -8,6 +8,7 @@ import {
   useScroll,
   useSpring,
   useTransform,
+  type MotionStyle,
   type MotionValue,
   type Variants,
 } from 'framer-motion';
@@ -349,87 +350,129 @@ const MOMENT_ALBUMS = [
 ] as const;
 
 const DISK_LOGO = assetUrl('assets/yandex-disk-logo.png');
-const MOMENTS_SCROLL_THRESHOLD = 60;
-const MOMENTS_FAN_ROTATION = [-1.5, -2.5, 1.5];
-const MOMENTS_SPRING = { type: 'spring', stiffness: 420, damping: 34 } as const;
-const MOMENTS_TRANSITION = {
-  layout: MOMENTS_SPRING,
-  rotate: MOMENTS_SPRING,
-  opacity: { duration: 0.18 },
-} as const;
+const MOMENTS_SCROLL_RANGE = [40, 190];
+const MOMENTS_FAN = [
+  { left: 0.07, top: 0.06, width: 0.4, rotate: -1.5 },
+  { left: 0.24, top: 0, width: 0.52, rotate: -2.5 },
+  { left: 0.53, top: 0.06, width: 0.4, rotate: 1.5 },
+];
+
+interface MomentsLayout {
+  fanHeight: number;
+  featuredHeight: number;
+  gridHeight: number;
+  poses: { x: number; y: number; scale: number; rotate: number }[];
+}
+
+const ProfileMomentFolder: React.FC<{
+  album: (typeof MOMENT_ALBUMS)[number];
+  index: number;
+  layout: MotionValue<MomentsLayout | null>;
+  travel: MotionValue<number>;
+}> = ({ album, index, layout, travel }) => {
+  const transform = useTransform(() => {
+    const pose = layout.get()?.poses[index];
+    const fan = 1 - travel.get();
+    if (!pose || fan === 0) return 'none';
+
+    return `translate3d(${pose.x * fan}px, ${pose.y * fan}px, 0) rotate(${pose.rotate * fan}deg) scale(${1 + (pose.scale - 1) * fan})`;
+  });
+
+  return (
+    <div className="profile-moments-slot" role="listitem" aria-label={album.title}>
+      <motion.div className="files-folder" style={{ transform }}>
+        <FolderStack
+          title={album.title}
+          previewSrc={album.src}
+          countLabel={`${album.count} фото`}
+          coverStyle={'coverStyle' in album ? album.coverStyle : undefined}
+        />
+      </motion.div>
+    </div>
+  );
+};
 
 const ProfileMoments: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boolean }> = ({ scrollY, reduceMotion }) => {
   const titleId = useId();
-  const albumsId = useId();
-  const pastThreshold = useRef(scrollY.get() > MOMENTS_SCROLL_THRESHOLD);
-  const [expanded, setExpanded] = useState(pastThreshold.current);
-  const transition = reduceMotion ? { duration: 0 } : MOMENTS_TRANSITION;
-
-  useMotionValueEvent(scrollY, 'change', (value) => {
-    const past = value > MOMENTS_SCROLL_THRESHOLD;
-    if (past !== pastThreshold.current) {
-      pastThreshold.current = past;
-      setExpanded(past);
-    }
+  const gridRef = useRef<HTMLDivElement>(null);
+  const layout = useMotionValue<MomentsLayout | null>(null);
+  const progress = useTransform(scrollY, MOMENTS_SCROLL_RANGE, [0, 1], {
+    ease: reduceMotion ? (value) => Number(value >= 1) : undefined,
   });
+  const travel = useTransform(progress, [0, 0.72], [0, 1], { ease: (value) => 1 - (1 - value) ** 3 });
+  const detailOpacity = useTransform(progress, [0.55, 1], [0, 1]);
+  const detailVisibility = useTransform(detailOpacity, (opacity) => opacity > 0 ? 'visible' : 'hidden');
+  const gridVisibility = useTransform(layout, (bounds) => bounds ? 'visible' : 'hidden');
+  const stageHeight = useTransform(() => {
+    const bounds = layout.get();
+    if (!bounds) return 'calc(56cqi + 4px)';
+
+    const height = bounds.fanHeight + (bounds.gridHeight - bounds.fanHeight) * progress.get();
+    const artworkHeight = bounds.fanHeight + (bounds.featuredHeight - bounds.fanHeight) * travel.get();
+    return `${Math.max(height, artworkHeight)}px`;
+  });
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    const slots = Array.from(grid.children);
+    const measure = () => {
+      const gridRect = grid.getBoundingClientRect();
+      const width = parseFloat(getComputedStyle(grid).width);
+      if (!gridRect.width || !width) return;
+
+      // Read the fixed grid slots so in-flight card transforms cannot affect the next measurement.
+      const zoom = gridRect.width / width;
+      let fanHeight = 0;
+      let featuredHeight = 0;
+      const poses = MOMENTS_FAN.map((fan, index) => {
+        const slot = slots[index].getBoundingClientRect();
+        const stackHeight = slots[index].querySelector<HTMLElement>('.files-stack')?.offsetHeight ?? 0;
+        const gridTop = (slot.top - gridRect.top) / zoom;
+        const scale = width * fan.width * zoom / slot.width;
+        fanHeight = Math.max(fanHeight, width * fan.top + stackHeight * scale);
+        featuredHeight = Math.max(featuredHeight, gridTop + stackHeight);
+        return {
+          x: width * fan.left - (slot.left - gridRect.left) / zoom,
+          y: width * fan.top - gridTop,
+          scale,
+          rotate: fan.rotate,
+        };
+      });
+      layout.set({ fanHeight: fanHeight + 4, featuredHeight: featuredHeight + 4, gridHeight: gridRect.height / zoom, poses });
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    slots.forEach((slot) => observer.observe(slot));
+    return () => observer.disconnect();
+  }, [layout]);
 
   return (
     <section className="profile-moments" aria-labelledby={titleId}>
       <h2 id={titleId}><img src={DISK_LOGO} width={22} height={22} alt="" />Моменты</h2>
       <p className="profile-moments-subtitle">Подборки фото из Яндекс Диска и чатов</p>
-      <motion.div
-        id={albumsId}
-        className="profile-moments-panel"
-        layout={!reduceMotion}
-        layoutDependency={expanded}
-        transition={transition}
-        style={{ borderRadius: 26 }}
-      >
-        <div
-          className="files-grid profile-moments-folders"
-          data-expanded={expanded}
-          role="list"
-          aria-label="Альбомы с фотографиями"
-        >
-          {MOMENT_ALBUMS.map((album, index) => {
-            const hidden = !expanded && index >= MOMENTS_FAN_ROTATION.length;
-            return (
-              <motion.div
-                key={album.src}
-                className="files-folder"
-                role="listitem"
-                aria-label={expanded ? undefined : album.title}
-                aria-hidden={hidden || undefined}
-                layout={!reduceMotion}
-                layoutDependency={expanded}
-                initial={false}
-                animate={{
-                  opacity: hidden ? 0 : 1,
-                  rotate: expanded ? 0 : (MOMENTS_FAN_ROTATION[index] ?? 0),
-                }}
-                transition={transition}
-              >
-                <FolderStack
-                  title={album.title}
-                  previewSrc={album.src}
-                  countLabel={`${album.count} фото`}
-                  coverStyle={'coverStyle' in album ? album.coverStyle : undefined}
-                />
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.div>
-      <button
-        type="button"
-        className="profile-moments-toggle"
-        aria-label={expanded ? 'Свернуть альбомы' : 'Показать все альбомы'}
-        aria-expanded={expanded}
-        aria-controls={albumsId}
-        onClick={() => setExpanded((value) => !value)}
-      >
-        <ChevronDownIcon size={16} />
-      </button>
+      <div className="profile-moments-panel">
+        <motion.div className="profile-moments-stage" style={{ height: stageHeight }}>
+          <motion.div
+            ref={gridRef}
+            className="files-grid profile-moments-folders"
+            role="list"
+            aria-label="Альбомы с фотографиями"
+            style={{
+              visibility: gridVisibility,
+              '--moments-detail-opacity': detailOpacity,
+              '--moments-detail-visibility': detailVisibility,
+            } as MotionStyle}
+          >
+            {MOMENT_ALBUMS.map((album, index) => (
+              <ProfileMomentFolder key={album.src} album={album} index={index} layout={layout} travel={travel} />
+            ))}
+          </motion.div>
+        </motion.div>
+      </div>
     </section>
   );
 };
