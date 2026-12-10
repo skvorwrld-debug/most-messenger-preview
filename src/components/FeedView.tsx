@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue, useReducedMotion, type MotionStyle } from 'framer-motion';
 import { ASSETS, assetUrl } from '../data/assets';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem, PlanTask } from '../types';
 import {
@@ -13,12 +13,14 @@ import {
   MoreHorizontalIcon,
   NoteIcon,
   PlusIcon,
+  ReplayIcon,
   SendIcon,
   TactileActionButton,
 } from './Icons';
 import { Carousel } from './Carousel';
 import { PhotoViewer } from './ChatView';
 import { ImageCompare } from './ImageCompare';
+import { FolderStack } from './FilesView';
 import { SwipeDeck, type SwipePoll } from './SwipeDeck';
 import {
   ContextMenuPopover,
@@ -107,30 +109,7 @@ const FEATURED_COMPARE_BY_MODE: Record<AppModeId, CompareFeedPost> = {
   },
 };
 
-const FEED_AI_PROMPT_CARDS = [
-  {
-    id: 'chats-summary',
-    art: [
-      'M4 28 39 22 47 53 12 61Z M17 35 28 33 32 45 21 47Z',
-      'M44 62 68 13 83 11 67 44 86 37 96 53 82 66Z',
-      'M86 10 119 2 151 20 154 54 122 67 95 50Z M105 23 119 19 135 28 136 42 122 49 109 40Z',
-    ],
-    title: 'Собери главное из чатов',
-    subtitle: 'Сводка непрочитанного',
-    prompt: 'Собери краткую сводку самого важного из моих чатов за сегодня',
-  },
-  {
-    id: 'feed-ideas',
-    art: [
-      'M4 44 25 36 35 15 43 36 65 43 45 52 35 73 27 53Z',
-      'M58 25 85 11 115 26 111 55 84 70 59 54Z M74 34 85 28 98 35 96 47 85 54 74 47Z',
-      'M111 12 129 1 152 17 141 35Z M119 49 143 37 151 62 126 71Z',
-    ],
-    title: 'Найди идеи по подборке',
-    subtitle: 'Разбор постов ленты',
-    prompt: 'Подбери лучшие идеи и советы на основе свежих постов из моей ленты',
-  },
-] as const;
+const FEED_AGENT_PROMPTS = ['Собери главное из чатов', 'Найди идеи по подборке'] as const;
 
 const COMMUNITY_STORIES = {
   wedding: {
@@ -176,8 +155,180 @@ const COMMUNITY_STORIES = {
 } satisfies Record<string, SwipePoll>;
 
 const { wedding, birthday, design, neighbors } = COMMUNITY_STORIES;
-const STORY_ORDER = [wedding, birthday, design, neighbors];
+const SCRAPBOOK_COMMUNITIES = [wedding, birthday, design];
 const COMMUNITY_POLLS = [wedding, birthday, neighbors, design];
+
+const SCRAPBOOK_PULL_THRESHOLD = 6;
+const SCRAPBOOK_PULL_DISTANCE = 64;
+
+function FeedCommunityScrapbook({ onOpenStory }: { onOpenStory: (story: SwipePoll) => void }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const suppressClick = useRef(false);
+  const progress = useMotionValue(0);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    let gesture: { id: number; x: number; y: number; from: number; source: 'pointer' | 'touch'; active: boolean } | null = null;
+    let settle: ReturnType<typeof animate> | undefined;
+
+    const begin = (source: 'pointer' | 'touch', id: number, x: number, y: number) => {
+      suppressClick.current = false;
+      gesture = { source, id, x, y, from: 0, active: false };
+    };
+
+    const pull = (x: number, y: number) => {
+      if (!gesture) return false;
+      const dy = y - gesture.y;
+      if (!gesture.active) {
+        const dx = Math.abs(x - gesture.x);
+        if (dy < -SCRAPBOOK_PULL_THRESHOLD || (dx > SCRAPBOOK_PULL_THRESHOLD && dx > dy)) {
+          gesture = null;
+          return false;
+        }
+        if (dy <= SCRAPBOOK_PULL_THRESHOLD) return false;
+        settle?.stop();
+        gesture.from = progress.get();
+        gesture.active = true;
+      }
+      if (!reduceMotion) {
+        progress.set(Math.min(1, Math.max(0, gesture.from + (dy - SCRAPBOOK_PULL_THRESHOLD) / SCRAPBOOK_PULL_DISTANCE)));
+      }
+      return true;
+    };
+
+    const finish = () => {
+      const completed = gesture;
+      gesture = null;
+      if (!completed?.active) return;
+      suppressClick.current = true;
+      if (completed.source === 'pointer' && card.hasPointerCapture(completed.id)) card.releasePointerCapture(completed.id);
+      if (!reduceMotion) settle = animate(progress, 0, { duration: 0.24, ease: 'easeOut' });
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch' && event.isPrimary && event.button === 0) {
+        begin('pointer', event.pointerId, event.clientX, event.clientY);
+      }
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (gesture?.source !== 'pointer' || gesture.id !== event.pointerId) return;
+      if (pull(event.clientX, event.clientY) && !card.hasPointerCapture(event.pointerId)) {
+        card.setPointerCapture(event.pointerId);
+      }
+    };
+    const onPointerEnd = (event: PointerEvent) => {
+      if (gesture?.source === 'pointer' && gesture.id === event.pointerId) finish();
+    };
+    const onPointerLeave = (event: PointerEvent) => {
+      if (gesture?.source === 'pointer' && !gesture.active) onPointerEnd(event);
+    };
+
+    // Reserve downward pulls on this card while upward swipes still scroll the Feed.
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return finish();
+      const touch = event.touches[0];
+      begin('touch', touch.identifier, touch.clientX, touch.clientY);
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (gesture?.source !== 'touch' || touch?.identifier !== gesture.id) return;
+      if (!event.cancelable) return finish();
+      if (pull(touch.clientX, touch.clientY)) event.preventDefault();
+    };
+    const onTouchEnd = () => {
+      if (gesture?.source === 'touch') finish();
+    };
+
+    card.addEventListener('pointerdown', onPointerDown);
+    card.addEventListener('pointermove', onPointerMove);
+    card.addEventListener('pointerup', onPointerEnd);
+    card.addEventListener('pointercancel', onPointerEnd);
+    card.addEventListener('pointerleave', onPointerLeave);
+    card.addEventListener('lostpointercapture', onPointerEnd);
+    card.addEventListener('touchstart', onTouchStart, { passive: true });
+    card.addEventListener('touchmove', onTouchMove, { passive: false });
+    card.addEventListener('touchend', onTouchEnd);
+    card.addEventListener('touchcancel', onTouchEnd);
+    return () => {
+      settle?.stop();
+      progress.set(0);
+      suppressClick.current = false;
+      card.removeEventListener('pointerdown', onPointerDown);
+      card.removeEventListener('pointermove', onPointerMove);
+      card.removeEventListener('pointerup', onPointerEnd);
+      card.removeEventListener('pointercancel', onPointerEnd);
+      card.removeEventListener('pointerleave', onPointerLeave);
+      card.removeEventListener('lostpointercapture', onPointerEnd);
+      card.removeEventListener('touchstart', onTouchStart);
+      card.removeEventListener('touchmove', onTouchMove);
+      card.removeEventListener('touchend', onTouchEnd);
+      card.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [progress, reduceMotion]);
+
+  return (
+    <motion.div
+      ref={cardRef}
+      className="feed-community-scrapbook"
+      role="group"
+      aria-label="Сообщества"
+      style={{ '--community-pull': progress } as MotionStyle}
+      onDragStart={(event) => event.preventDefault()}
+      onClickCapture={(event) => {
+        if (!suppressClick.current || event.detail === 0) return;
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      <div className="feed-community-fan">
+        {SCRAPBOOK_COMMUNITIES.map((story) => (
+          <button key={story.id} type="button" className="files-folder feed-community-stack" aria-haspopup="dialog" onClick={() => onOpenStory(story)}>
+            <FolderStack title={story.community} previewSrc={story.photo} countLabel="" />
+          </button>
+        ))}
+      </div>
+      <div className="feed-community-insights">
+        <span className="feed-community-insight feed-insight-budget">
+          <svg viewBox="0 0 94 32" aria-hidden="true" focusable="false">
+            <path d="M8 5 20 3 28 5 44 2 59 4 73 2l12 5 5 9-5 9-14 3-13-2-12 4-16-3-15 2-9-6-3-8Z" />
+          </svg>
+          <span>Смета −15%</span>
+        </span>
+        <span className="feed-community-insight feed-insight-ideas">
+          <svg viewBox="0 0 94 32" aria-hidden="true" focusable="false">
+            <path d="M17 7 28 4 38 6 46 2l8 5 11-2 12 4 4 7-5 9-11 3-10-2-9 4-9-4-10 2-10-4-4-9Z" />
+          </svg>
+          <span>3 идеи</span>
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
+function FeedAgentStarter({ onSubmit }: { onSubmit: (prompt: string) => void }) {
+  const [promptIndex, setPromptIndex] = useState(0);
+  const prompt = FEED_AGENT_PROMPTS[promptIndex];
+  return (
+    <div className="feed-agent-starter" role="group" aria-label="Быстрый запрос для Агента Мост">
+      <button type="button" className="feed-agent-prompt" onClick={() => onSubmit(prompt)}>
+        <AgentIcon size={24} />
+        <span aria-live="polite">{prompt}</span>
+      </button>
+      <button
+        type="button"
+        className="feed-agent-cycle"
+        aria-label="Сменить запрос"
+        onClick={() => setPromptIndex((index) => (index + 1) % FEED_AGENT_PROMPTS.length)}
+      >
+        <ReplayIcon size={17} />
+      </button>
+    </div>
+  );
+}
 
 const FEED_POSTS: FeedPost[] = [
   // ——— Личное ———
@@ -766,47 +917,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
         </div>
 
         <div className="feed-view">
-          <div className="feed-stories" role="group" aria-label="Истории сообществ">
-            <button type="button" className="feed-story feed-story-agent" onClick={(event) => onOpenAgentSection('chat', event)}>
-              <span className="feed-story-avatar feed-story-avatar--agent">
-                <AgentIcon size={26} />
-                <span className="feed-story-add"><PlusIcon size={12} /></span>
-              </span>
-              <span>Агент Мост</span>
-            </button>
-            {STORY_ORDER.map((community) => (
-              <button
-                key={community.id}
-                type="button"
-                className="feed-story feed-story-cover"
-                aria-haspopup="dialog"
-                onClick={() => setStory(community)}
-              >
-                <img src={community.photo} alt="" draggable={false} />
-                <span>{community.community}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="feed-top-banners" role="group" aria-label="Быстрые запросы для Агента Мост">
-            {FEED_AI_PROMPT_CARDS.map(({ id, art, title, subtitle, prompt }) => (
-              <motion.button
-                key={id}
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                className={`feed-action-banner feed-action-banner--${id}`}
-                onClick={() => onOpenAgentPrompt(prompt)}
-              >
-                <span className="feed-banner-text">
-                  <span className="feed-banner-title">{title}</span>
-                  <span className="feed-banner-sub">{subtitle}</span>
-                </span>
-                <svg className="feed-banner-cutouts" viewBox="0 0 140 56" aria-hidden="true" focusable="false">
-                  {art.map(shape => <path key={shape} d={shape} fillRule="evenodd" />)}
-                </svg>
-              </motion.button>
-            ))}
-          </div>
+          <FeedCommunityScrapbook onOpenStory={setStory} />
+          <FeedAgentStarter onSubmit={onOpenAgentPrompt} />
 
           {isVisible(featured) && renderCard(featured)}
           <SwipeDeck title="Опросы от сообществ" cards={COMMUNITY_POLLS} storageKey="most:community-polls:v1" />
