@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   LayoutGroup,
   motion,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -165,7 +166,7 @@ const PROFILE_STICKERS = [
 const PROFILE_SCROLL_SPRING = { stiffness: 520, damping: 46, restDelta: 0.01 };
 const STICKER_SCROLL_RANGE = [0, 100];
 const HERO_AVATAR_SCROLL_RANGE = [0, 130];
-const COMPACT_IDENTITY_SCROLL_RANGE = [115, 155];
+const PROFILE_NAME_FADE_DISTANCE = 18;
 
 interface ProfileStickerProps {
   sticker: (typeof PROFILE_STICKERS)[number];
@@ -495,22 +496,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const statusTriggerRef = useRef<HTMLButtonElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const topbarRef = useRef<HTMLDivElement>(null);
+  const heroNameRef = useRef<HTMLHeadingElement>(null);
   const modeControlRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion() ?? false;
   const { scrollY } = useScroll({ container: profileRef });
   const smoothScrollY = useSpring(scrollY, PROFILE_SCROLL_SPRING);
-  const heroAvatarY = useTransform(smoothScrollY, HERO_AVATAR_SCROLL_RANGE, [0, -58]);
-  const heroAvatarScale = useTransform(smoothScrollY, HERO_AVATAR_SCROLL_RANGE, [1, 0.35]);
-  const heroAvatarOpacity = useTransform(scrollY, [70, 130], [1, 0]);
-  const compactIdentityY = useTransform(smoothScrollY, COMPACT_IDENTITY_SCROLL_RANGE, [6, 0]);
-  const compactIdentityScale = useTransform(smoothScrollY, COMPACT_IDENTITY_SCROLL_RANGE, [0.85, 1]);
-  const compactIdentityOpacity = useTransform(scrollY, COMPACT_IDENTITY_SCROLL_RANGE, [0, 1]);
+  const heroAvatarScale = useTransform(smoothScrollY, HERO_AVATAR_SCROLL_RANGE, [1, 0.86]);
+  const heroNameEdges = useMotionValue({ top: PROFILE_NAME_FADE_DISTANCE, bottom: 0 });
+  const heroNameOpacity = useTransform(heroNameEdges, ({ top }) => Math.min(1, Math.max(0, top / PROFILE_NAME_FADE_DISTANCE)));
+  const compactIdentityOpacity = useTransform(heroNameEdges, ({ bottom }) => Math.min(1, Math.max(0, -bottom / PROFILE_NAME_FADE_DISTANCE)));
+  const compactIdentityY = useTransform(compactIdentityOpacity, [0, 1], [6, 0]);
   const topbarOpacity = useTransform(scrollY, [0, 110], [0, 1]);
   const skyDrift = useTransform(smoothScrollY, [0, 150], [0, -36]);
   // Keep the sky behind the sticky controls while the profile content scrolls over it.
   const skyY = useTransform(() => Math.max(0, scrollY.get()) + (reduceMotion ? 0 : skyDrift.get()));
   const skyOpacity = useTransform(scrollY, [105, 150], [1, 0]);
+
+  const measureNameHandoff = useCallback(() => {
+    const heroName = heroNameRef.current;
+    const topbar = topbarRef.current;
+    if (!heroName || !topbar) return;
+
+    const { top, bottom } = heroName.getBoundingClientRect();
+    const barBottom = topbar.getBoundingClientRect().bottom;
+    heroNameEdges.set({ top: top - barBottom, bottom: bottom - barBottom });
+  }, [heroNameEdges]);
+
+  useMotionValueEvent(scrollY, 'change', measureNameHandoff);
 
   useMotionValueEvent(topbarOpacity, 'change', (opacity) => {
     const hasContrast = opacity >= 0.4;
@@ -530,17 +543,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   useLayoutEffect(() => {
     const topbar = topbarRef.current;
     const modeControl = modeControlRef.current;
-    if (!topbar || !modeControl) return;
+    const heroName = heroNameRef.current;
+    if (!topbar || !modeControl || !heroName) return;
 
     // Reserve the mode button's width on both sides so long labels cannot shift the center column.
-    const measureModeControl = () => {
+    const measureHeader = () => {
+      measureNameHandoff();
       topbar.style.setProperty('--profile-topbar-mode-width', getComputedStyle(modeControl).width);
     };
-    measureModeControl();
-    const observer = new ResizeObserver(measureModeControl);
+    measureHeader();
+    const observer = new ResizeObserver(measureHeader);
     observer.observe(modeControl);
+    observer.observe(topbar);
+    observer.observe(heroName);
     return () => observer.disconnect();
-  }, []);
+  }, [measureNameHandoff]);
 
   const themeLabel =
     theme === 'system' ? 'Системная' : theme === 'light' ? 'Светлая' : 'Тёмная';
@@ -606,12 +623,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             style={{
               opacity: compactIdentityOpacity,
               y: reduceMotion ? 0 : compactIdentityY,
-              scale: reduceMotion ? 1 : compactIdentityScale,
             }}
             aria-hidden="true"
           >
-            <img className="profile-topbar-avatar" src={ASSETS.profileAvatar} alt="" />
-            <span className="profile-topbar-name">{mode.profileName}</span>
+            {mode.profileName}
           </motion.div>
           <TactileActionButton
             icon={MoreHorizontalIcon}
@@ -651,11 +666,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="profile-hero-art">
               <motion.div
                 className="profile-avatar-motion"
-                style={{
-                  opacity: heroAvatarOpacity,
-                  y: reduceMotion ? 0 : heroAvatarY,
-                  scale: reduceMotion ? 1 : heroAvatarScale,
-                }}
+                style={{ scale: reduceMotion ? 1 : heroAvatarScale }}
               >
                 <motion.div
                   key={mode.id}
@@ -682,13 +693,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           <header className="profile-identity">
             <motion.h1
-              key={`name-${mode.id}`}
+              ref={heroNameRef}
               className="profile-name"
-              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
+              style={{ opacity: heroNameOpacity }}
             >
-              {mode.profileName}
+              <motion.span
+                key={mode.id}
+                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                {mode.profileName}
+              </motion.span>
             </motion.h1>
             <p className="profile-stats">345 контактов</p>
             <button

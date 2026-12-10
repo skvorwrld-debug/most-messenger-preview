@@ -3794,34 +3794,18 @@ button.files-folder:active .files-stack-paper--middle,
 
 .profile-topbar-identity {
   justify-self: center;
-  display: flex;
-  align-items: center;
-  gap: var(--profile-topbar-gap);
   max-width: max(0px, calc(100cqi - 2 * (
     var(--profile-topbar-gutter) + var(--profile-topbar-side-width) + var(--profile-topbar-gap)
   )));
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   pointer-events: none;
   color: var(--ink-strong);
   font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 20px;
-}
-
-.profile-topbar-avatar {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 8%;
-}
-
-.profile-topbar-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .profile-hero-art {
@@ -3952,6 +3936,10 @@ button.files-folder:active .files-stack-paper--middle,
   color: var(--ink-strong);
 }
 
+.profile-name > span {
+  display: block;
+}
+
 .profile-stats {
   margin: 5px 0 0;
   font-size: 13px;
@@ -3995,10 +3983,6 @@ button.files-folder:active .files-stack-paper--middle,
 }
 
 @container (max-width: 344px) {
-  .profile-topbar-identity {
-    font-size: 11.5px;
-  }
-
   .profile-identity {
     padding-inline: 5px;
   }
