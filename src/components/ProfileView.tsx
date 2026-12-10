@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   LayoutGroup,
   motion,
@@ -44,6 +44,8 @@ import {
 
 interface ProfileViewProps {
   mode: AppModeConfig;
+  status: ProfileStatus;
+  onSelectStatus: (status: ProfileStatus) => void;
   modeModalOpen?: boolean;
   notificationsEnabled: boolean;
   onToggleNotifications: () => void;
@@ -284,7 +286,7 @@ const ProfileCloudBand: React.FC<{ layer: 'far' | 'near' }> = ({ layer }) => {
   );
 };
 
-interface ProfileStatus {
+export interface ProfileStatus {
   id: string;
   text: string;
   emoji?: string;
@@ -292,14 +294,15 @@ interface ProfileStatus {
   dotColor?: string;
 }
 
-const DEFAULT_PROFILE_STATUS: ProfileStatus = {
-  id: 'online',
-  text: 'В сети',
-  weather: 'sunny',
+export const DEFAULT_PROFILE_STATUS: ProfileStatus = {
+  id: 'vacation',
+  text: 'Отпуск',
+  emoji: '🌴',
+  weather: 'sunset',
 };
 const PROFILE_STATUS_GROUPS: ProfileStatus[][] = [
   [
-    DEFAULT_PROFILE_STATUS,
+    { id: 'online', text: 'В сети', weather: 'sunny' },
     { id: 'away', text: 'Нет на месте', emoji: '🟡', weather: 'sunset', dotColor: '#f5bc19' },
     { id: 'later', text: 'Отвечу позже', emoji: '🔴', weather: 'storm', dotColor: '#e94465' },
     { id: 'busy', text: 'Не беспокоить', emoji: '⛔', weather: 'night' },
@@ -309,29 +312,13 @@ const PROFILE_STATUS_GROUPS: ProfileStatus[][] = [
     { id: 'tasks', text: 'Вся в задачах', emoji: '⚡', weather: 'storm' },
   ],
   [
-    { id: 'vacation', text: 'Отпуск', emoji: '🌴', weather: 'sunset' },
+    DEFAULT_PROFILE_STATUS,
     { id: 'lunch', text: 'Обед', emoji: '🍔', weather: 'sunny' },
     { id: 'sick', text: 'Болею', emoji: '🤒', weather: 'rainy' },
   ],
 ];
 const PROFILE_CUSTOM_STATUS = { id: 'custom', emoji: '😊', weather: 'sunny' } as const;
-const PROFILE_CUSTOM_STATUS_PREFIX = 'custom:';
 const PROFILE_STATUS_TEXT_LIMIT = 60;
-
-const profileStatusStorageKey = (modeId: string) => `most:profile-status:${modeId}`;
-
-function readProfileStatus(modeId: string): ProfileStatus {
-  try {
-    const saved = window.localStorage.getItem(profileStatusStorageKey(modeId));
-    if (saved?.startsWith(PROFILE_CUSTOM_STATUS_PREFIX)) {
-      const text = saved.slice(PROFILE_CUSTOM_STATUS_PREFIX.length).trim().slice(0, PROFILE_STATUS_TEXT_LIMIT);
-      if (text) return { ...PROFILE_CUSTOM_STATUS, text };
-    }
-    return PROFILE_STATUS_GROUPS.flat().find(({ id }) => id === saved) ?? DEFAULT_PROFILE_STATUS;
-  } catch {
-    return DEFAULT_PROFILE_STATUS;
-  }
-}
 
 const StatusIndicator: React.FC<Pick<ProfileStatus, 'emoji' | 'dotColor'>> = ({ emoji, dotColor }) => {
   if (dotColor) {
@@ -519,6 +506,8 @@ const ProfileWeeklyDigest: React.FC<{ scrollRoot: React.RefObject<HTMLDivElement
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   mode,
+  status,
+  onSelectStatus,
   modeModalOpen = false,
   notificationsEnabled,
   onToggleNotifications,
@@ -529,7 +518,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onStartCall,
   onNotify,
 }) => {
-  const [status, setStatus] = useState(() => readProfileStatus(mode.id));
   const [statusSheetOpen, setStatusSheetOpen] = useState(false);
   const [customStatusDraft, setCustomStatusDraft] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<ContextPoint | null>(null);
@@ -591,10 +579,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [readReceipts, setReadReceipts] = useState(true);
   const [autoSyncContacts, setAutoSyncContacts] = useState(true);
 
-  useEffect(() => {
-    setStatus(readProfileStatus(mode.id));
-  }, [mode.id]);
-
   useLayoutEffect(() => {
     const topbar = topbarRef.current;
     const heroName = heroNameRef.current;
@@ -641,13 +625,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const selectStatus = (next: ProfileStatus) => {
-    setStatus(next);
-    try {
-      const value = next.id === PROFILE_CUSTOM_STATUS.id ? `${PROFILE_CUSTOM_STATUS_PREFIX}${next.text}` : next.id;
-      window.localStorage.setItem(profileStatusStorageKey(mode.id), value);
-    } catch {
-      // The selected status still works when storage is disabled.
-    }
+    onSelectStatus(next);
     closeStatusSheet();
     const statusText = next.emoji ? `${next.emoji} ${next.text}` : next.text;
     onNotify(`Статус обновлён: ${statusText}`);

@@ -23,7 +23,7 @@ import { NotesView } from './components/NotesView';
 import { isInCall } from './components/Presence';
 import { useWeddingAutopilot } from './components/WeddingAutopilotCard';
 import { PlansView } from './components/PlansView';
-import { ProfileView } from './components/ProfileView';
+import { DEFAULT_PROFILE_STATUS, ProfileView, type ProfileStatus } from './components/ProfileView';
 import { VideoCallView } from './components/VideoCallView';
 import { ASSETS } from './data/assets';
 import {
@@ -370,6 +370,7 @@ function AppContent() {
 
   // Settings & modals
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [profileStatusByMode, setProfileStatusByMode] = useState<Partial<Record<AppModeId, ProfileStatus>>>({});
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light');
   const [modeModalOpen, setModeModalOpen] = useState(false);
   const [agentMenuOpen, setAgentMenuOpen] = useState(false);
@@ -1300,6 +1301,8 @@ function AppContent() {
       return (
         <ProfileView
           mode={mode}
+          status={profileStatusByMode[modeId] ?? DEFAULT_PROFILE_STATUS}
+          onSelectStatus={(status) => setProfileStatusByMode((current) => ({ ...current, [modeId]: status }))}
           modeModalOpen={modeModalOpen}
           notificationsEnabled={notificationsEnabled}
           onToggleNotifications={() => setNotificationsEnabled((v) => !v)}
