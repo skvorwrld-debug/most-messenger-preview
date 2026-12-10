@@ -56,25 +56,15 @@ function DocumentCover() {
   );
 }
 
-interface FolderCardProps {
-  folder: MaterialFolder;
-  onOpen: (trigger: HTMLButtonElement) => void;
-  onContext: (point: ContextPoint) => void;
+interface FolderStackProps extends Pick<MaterialFolder, 'title' | 'coverStyle' | 'previewSrc' | 'previewCrop' | 'sharedWith'> {
+  countLabel: string;
 }
 
-function FolderCard({ folder, onOpen, onContext }: FolderCardProps) {
-  const { pressing, handlers } = useLongPress(onContext);
-  const { coverStyle, previewSrc, previewCrop, sharedWith } = folder;
+export function FolderStack({ title, countLabel, coverStyle, previewSrc, previewCrop, sharedWith }: FolderStackProps) {
   const pocket = coverStyle === 'contracts' || coverStyle === 'travel' || coverStyle === 'birthday';
 
   return (
-    <button
-      type="button"
-      className={`files-folder${pressing ? ' is-pressing' : ''}`}
-      aria-haspopup="dialog"
-      onClick={(event) => onOpen(event.currentTarget)}
-      {...handlers}
-    >
+    <>
       <span className={`files-stack files-stack--${coverStyle ?? 'plain'}`} aria-hidden="true">
         <span className="files-stack-paper files-stack-paper--back" />
         <span className="files-stack-paper files-stack-paper--middle" />
@@ -99,11 +89,33 @@ function FolderCard({ folder, onOpen, onContext }: FolderCardProps) {
         {coverStyle === 'design' && <span className="files-pdf-badge">PDF</span>}
         {sharedWith && <img className="files-friend-badge" src={sharedWith.avatarSrc} alt="" />}
       </span>
-      <span className="files-folder-title">{folder.title.replace(/\n/g, ' ')}</span>
+      <span className="files-folder-title">{title.replace(/\n/g, ' ')}</span>
       <span className="files-folder-count">
-        {fileCount(folder)}
+        {countLabel}
         {sharedWith && ` · +${sharedWith.count} друзей`}
       </span>
+    </>
+  );
+}
+
+interface FolderCardProps {
+  folder: MaterialFolder;
+  onOpen: (trigger: HTMLButtonElement) => void;
+  onContext: (point: ContextPoint) => void;
+}
+
+function FolderCard({ folder, onOpen, onContext }: FolderCardProps) {
+  const { pressing, handlers } = useLongPress(onContext);
+
+  return (
+    <button
+      type="button"
+      className={`files-folder${pressing ? ' is-pressing' : ''}`}
+      aria-haspopup="dialog"
+      onClick={(event) => onOpen(event.currentTarget)}
+      {...handlers}
+    >
+      <FolderStack {...folder} countLabel={fileCount(folder)} />
     </button>
   );
 }

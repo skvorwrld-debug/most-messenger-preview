@@ -2,18 +2,17 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import {
   LayoutGroup,
   motion,
-  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
-  type MotionStyle,
   type MotionValue,
   type Variants,
 } from 'framer-motion';
 import { ASSETS, assetUrl } from '../data/assets';
 import { AppModeConfig } from '../types';
+import { FolderStack } from './FilesView';
 import {
   AgentIcon,
   BellIcon,
@@ -339,31 +338,32 @@ const StatusIndicator: React.FC<Pick<ProfileStatus, 'emoji' | 'dotColor'>> = ({ 
   return emoji ? <span aria-hidden="true">{emoji}</span> : null;
 };
 
-const FEATURED_MOMENT_ALBUMS = [
+const MOMENT_ALBUMS = [
   { src: ASSETS.feedCoffee, title: 'Кофе и утро', count: 12 },
-  { src: ASSETS.feedMountains, title: 'Горы', count: 18 },
-  { src: assetUrl('assets/chat-photos/birthday-4.jpg'), title: 'Встречи', count: 24 },
-] as const;
-
-const MORE_MOMENT_ALBUMS = [
+  { src: ASSETS.feedMountains, title: 'Горы', count: 18, coverStyle: 'travel' },
+  { src: assetUrl('assets/chat-photos/birthday-4.jpg'), title: 'Встречи', count: 24, coverStyle: 'wedding' },
   { src: ASSETS.feedSneakers, title: 'Прогулки', count: 9 },
   { src: ASSETS.matDog, title: 'Питомцы', count: 16 },
-  { src: ASSETS.matInterior, title: 'Дома', count: 10 },
+  { src: ASSETS.matInterior, title: 'Дома', count: 10, coverStyle: 'contracts' },
 ] as const;
 
 const DISK_LOGO = assetUrl('assets/yandex-disk-logo.png');
 const MOMENTS_SCROLL_THRESHOLD = 60;
-const MOMENTS_SPRING = { stiffness: 280, damping: 34 };
+const MOMENTS_TRANSITION = {
+  height: { type: 'spring', stiffness: 280, damping: 34 },
+  opacity: { duration: 0.18 },
+} as const;
+const MOMENTS_LAYOUT: Variants = {
+  visible: { height: 'auto', opacity: 1 },
+  hidden: { height: 0, opacity: 0 },
+};
 
 const ProfileMoments: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boolean }> = ({ scrollY, reduceMotion }) => {
   const titleId = useId();
   const albumsId = useId();
   const pastThreshold = useRef(scrollY.get() > MOMENTS_SCROLL_THRESHOLD);
   const [expanded, setExpanded] = useState(pastThreshold.current);
-  const immediateProgress = useMotionValue(Number(expanded));
-  const springProgress = useSpring(immediateProgress, MOMENTS_SPRING);
-  const progress = useTransform(reduceMotion ? immediateProgress : springProgress, [0, 1], [0, 1]);
-  const moreVisibility = useTransform(progress, (value) => value > 0 ? 'visible' : 'hidden');
+  const transition = reduceMotion ? { duration: 0 } : MOMENTS_TRANSITION;
 
   useMotionValueEvent(scrollY, 'change', (value) => {
     const past = value > MOMENTS_SCROLL_THRESHOLD;
@@ -373,30 +373,47 @@ const ProfileMoments: React.FC<{ scrollY: MotionValue<number>; reduceMotion: boo
     }
   });
 
-  useEffect(() => {
-    immediateProgress.set(Number(expanded));
-  }, [expanded, immediateProgress]);
-
-  const renderAlbum = ({ src, title, count }: { src: string; title: string; count: number }) => (
-    <figure key={src} className="profile-moments-album">
-      <img src={src} alt={expanded ? '' : title} draggable={false} />
-      <figcaption className="profile-moments-caption" aria-hidden={!expanded}>
-        <strong>{title}</strong>
-        <span>{count} фото</span>
-      </figcaption>
-    </figure>
-  );
-
   return (
     <section className="profile-moments" aria-labelledby={titleId}>
       <h2 id={titleId}><img src={DISK_LOGO} width={22} height={22} alt="" />Моменты</h2>
       <p className="profile-moments-subtitle">Подборки фото из Яндекс Диска и чатов</p>
-      <div className="profile-moments-panel">
-        <motion.div id={albumsId} className="profile-moments-grid" style={{ '--moments-progress': progress } as MotionStyle}>
-          {FEATURED_MOMENT_ALBUMS.map(renderAlbum)}
-          <motion.div className="profile-moments-more" style={{ visibility: moreVisibility }} aria-hidden={!expanded}>
-            {MORE_MOMENT_ALBUMS.map(renderAlbum)}
-          </motion.div>
+      <div id={albumsId} className="profile-moments-albums">
+        <motion.div
+          className="profile-moments-reveal"
+          aria-hidden={expanded}
+          initial={false}
+          animate={expanded ? 'hidden' : 'visible'}
+          variants={MOMENTS_LAYOUT}
+          transition={transition}
+        >
+          <div className="profile-moments-panel">
+            <div className="profile-moments-fan">
+              {MOMENT_ALBUMS.slice(0, 3).map(({ src, title }) => (
+                <figure key={src}><img src={src} alt={title} draggable={false} /></figure>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+        <motion.div
+          className="profile-moments-reveal"
+          aria-hidden={!expanded}
+          initial={false}
+          animate={expanded ? 'visible' : 'hidden'}
+          variants={MOMENTS_LAYOUT}
+          transition={transition}
+        >
+          <div className="files-grid profile-moments-folders" role="list" aria-label="Альбомы с фотографиями">
+            {MOMENT_ALBUMS.map((album) => (
+              <div key={album.src} className="files-folder" role="listitem">
+                <FolderStack
+                  title={album.title}
+                  previewSrc={album.src}
+                  countLabel={`${album.count} фото`}
+                  coverStyle={'coverStyle' in album ? album.coverStyle : undefined}
+                />
+              </div>
+            ))}
+          </div>
         </motion.div>
       </div>
       <button

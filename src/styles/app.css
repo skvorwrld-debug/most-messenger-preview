@@ -2351,14 +2351,23 @@ button {
 
 /* Agent Most files */
 
-.files-view {
-  --files-canvas: #f5f6f8;
+:is(.files-view, .profile-moments-folders) {
   --files-ink: #111318;
   --files-palette-muted: #8e95a2;
-  --files-bar: #ffffff;
-  --files-bar-border: rgba(0, 0, 0, 0.08);
   --files-paper: #ffffff;
   --files-paper-back: #edeef2;
+}
+
+[data-theme='dark'] :is(.files-view, .profile-moments-folders) {
+  --files-ink: #f9fafb;
+  --files-paper: #292d38;
+  --files-paper-back: #353a48;
+}
+
+.files-view {
+  --files-canvas: #f5f6f8;
+  --files-bar: #ffffff;
+  --files-bar-border: rgba(0, 0, 0, 0.08);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -2368,11 +2377,8 @@ button {
 
 [data-theme='dark'] .files-view {
   --files-canvas: #111317;
-  --files-ink: #f9fafb;
   --files-bar: #252932;
   --files-bar-border: var(--border-flat);
-  --files-paper: #292d38;
-  --files-paper-back: #353a48;
 }
 
 .files-scroll {
@@ -2464,7 +2470,6 @@ button {
 
 .files-stack-paper {
   inset: 5.5% 7.5%;
-  box-shadow: 0 2px 6px rgb(21 26 39 / 7%);
   transition: transform 360ms cubic-bezier(0.2, 1.4, 0.42, 1);
 }
 
@@ -2485,7 +2490,6 @@ button {
   overflow: hidden;
   background: var(--bg-green-soft);
   color: var(--ink-green);
-  box-shadow: 0 3px 8px rgb(21 26 39 / 12%);
 }
 
 .files-stack--wedding .files-stack-paper--back {
@@ -2576,7 +2580,6 @@ button {
   border-color: rgb(255 255 255 / 28%);
   border-radius: 14px 19px 22px 22px;
   background: linear-gradient(165deg, rgb(255 255 255 / 46%), rgb(239 239 248 / 80%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), 0 2px 6px rgb(21 26 39 / 10%);
   -webkit-backdrop-filter: blur(7px) !important;
   backdrop-filter: blur(7px) !important;
 }
@@ -2655,30 +2658,30 @@ button {
 }
 
 @media (hover: hover) {
-  .files-folder:hover .files-stack {
+  button.files-folder:hover .files-stack {
     transform: translateY(-3px);
   }
 
-  .files-folder:hover .files-stack-paper--back {
+  button.files-folder:hover .files-stack-paper--back {
     transform: translate(-6%, 1%) rotate(-7deg);
   }
 
-  .files-folder:hover .files-stack-paper--middle {
+  button.files-folder:hover .files-stack-paper--middle {
     transform: translate(6%, -2%) rotate(7deg);
   }
 }
 
-.files-folder:active .files-stack,
+button.files-folder:active .files-stack,
 .files-folder.is-pressing .files-stack {
   transform: scale(0.97);
 }
 
-.files-folder:active .files-stack-paper--back,
+button.files-folder:active .files-stack-paper--back,
 .files-folder.is-pressing .files-stack-paper--back {
   transform: translate(-5%, 1%) rotate(-6deg);
 }
 
-.files-folder:active .files-stack-paper--middle,
+button.files-folder:active .files-stack-paper--middle,
 .files-folder.is-pressing .files-stack-paper--middle {
   transform: translate(5%, -2%) rotate(6deg);
 }
@@ -4043,8 +4046,15 @@ button {
   line-height: 16px;
 }
 
-.profile-moments-panel {
+.profile-moments-albums {
   margin-top: 16px;
+}
+
+.profile-moments-reveal {
+  overflow: clip;
+}
+
+.profile-moments-panel {
   padding: 18px 16px;
   border: 1px solid var(--border-flat);
   border-radius: 26px;
@@ -4056,101 +4066,60 @@ button {
   background: #1b2432;
 }
 
-.profile-moments-grid,
-.profile-moments-more {
+.profile-moments-fan {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--moments-gap);
+  column-gap: 8px;
   align-items: start;
-}
-
-.profile-moments-grid {
-  --moments-gap: 8px;
-  --moments-caption-height: 44px;
-  --moments-progress: 0;
-  --moments-fan: calc(1 - var(--moments-progress));
   container-type: inline-size;
   isolation: isolate;
-  row-gap: calc(var(--moments-gap) * var(--moments-progress));
 }
 
-.profile-moments-album {
+.profile-moments-fan figure {
+  width: 36cqi;
   min-width: 0;
-  margin: 0;
+  margin: 6cqi 0 0;
 }
 
-.profile-moments-album img {
+.profile-moments-fan img {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 0.73;
   border: 1px solid var(--border-flat);
   border-radius: 16px;
   background: var(--bg-subpage);
   object-fit: cover;
 }
 
-.profile-moments-grid > .profile-moments-album {
-  --moments-fan-width: 36cqi;
-  --moments-fan-aspect: 0.73;
-  width: calc(var(--moments-fan-width) * var(--moments-fan) + 100% * var(--moments-progress));
-  margin-top: calc(6cqi * var(--moments-fan));
-}
-
-.profile-moments-grid > .profile-moments-album img {
-  aspect-ratio: calc(var(--moments-fan-aspect) * var(--moments-fan) + 0.75 * var(--moments-progress));
-}
-
-.profile-moments-grid > .profile-moments-album:first-child {
+.profile-moments-fan figure:first-child {
   justify-self: start;
-  margin-inline-start: calc(7cqi * var(--moments-fan));
-  rotate: calc(-1.5deg * var(--moments-fan));
+  margin-inline-start: 7cqi;
+  rotate: -1.5deg;
 }
 
-.profile-moments-grid > .profile-moments-album:nth-child(2) {
-  --moments-fan-width: 46cqi;
-  --moments-fan-aspect: 0.71;
+.profile-moments-fan figure:nth-child(2) {
+  width: 46cqi;
   justify-self: center;
   z-index: 1;
   margin-top: 0;
-  rotate: calc(-2.5deg * var(--moments-fan));
+  rotate: -2.5deg;
 }
 
-.profile-moments-grid > .profile-moments-album:nth-child(2) img {
-  border-radius: calc(16px + 2px * var(--moments-fan));
+.profile-moments-fan figure:nth-child(2) img {
+  aspect-ratio: 0.71;
+  border-radius: 18px;
   object-position: center top;
 }
 
-.profile-moments-grid > .profile-moments-album:nth-child(3) {
+.profile-moments-fan figure:nth-child(3) {
   justify-self: end;
-  margin-inline-end: calc(7cqi * var(--moments-fan));
-  rotate: calc(1.5deg * var(--moments-fan));
+  margin-inline-end: 7cqi;
+  rotate: 1.5deg;
 }
 
-.profile-moments-caption {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  height: calc(var(--moments-caption-height) * var(--moments-progress));
-  padding-top: calc(6px * var(--moments-progress));
-  overflow: clip;
-  color: var(--ink-secondary);
-  font-size: 11px;
-  line-height: 13px;
-  opacity: var(--moments-progress);
-}
-
-.profile-moments-caption strong {
-  color: var(--ink-strong);
-  font-size: 12px;
-  line-height: 13px;
-  overflow-wrap: anywhere;
-}
-
-.profile-moments-more {
-  grid-column: 1 / -1;
-  height: calc(((100cqi - 2 * var(--moments-gap)) * (4 / 9) + var(--moments-caption-height)) * var(--moments-progress));
-  overflow: clip;
-  opacity: var(--moments-progress);
+.profile-moments-folders {
+  gap: 20px 14px;
+  padding: 0;
 }
 
 .profile-moments-toggle {
@@ -4166,6 +4135,13 @@ button {
   top: 4px;
   inset-inline-end: 2px;
   transition: rotate 0.18s ease;
+}
+
+.profile-moments-toggle[aria-expanded='true'] {
+  inset-block-end: auto;
+  inset-inline-start: auto;
+  width: 44px;
+  height: 44px;
 }
 
 .profile-moments-toggle[aria-expanded='true'] .ui-icon {
