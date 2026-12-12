@@ -46,6 +46,7 @@ interface ProfileViewProps {
   mode: AppModeConfig;
   status: ProfileStatus;
   onSelectStatus: (status: ProfileStatus) => void;
+  onTopbarBackdropChange?: (hasBackdrop: boolean) => void;
   modeModalOpen?: boolean;
   notificationsEnabled: boolean;
   onToggleNotifications: () => void;
@@ -508,6 +509,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   mode,
   status,
   onSelectStatus,
+  onTopbarBackdropChange,
   modeModalOpen = false,
   notificationsEnabled,
   onToggleNotifications,
@@ -612,6 +614,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const { weather } = status;
   const darkSkyBehindTopbar = !hasTopbarBackdrop && (weather === 'storm' || weather === 'rainy' || weather === 'night');
   const isCustomStatus = status.id === PROFILE_CUSTOM_STATUS.id;
+
+  useLayoutEffect(() => {
+    onTopbarBackdropChange?.(hasTopbarBackdrop);
+    return () => {
+      onTopbarBackdropChange?.(false);
+    };
+  }, [hasTopbarBackdrop, onTopbarBackdropChange]);
 
   const openStatusSheet = (trigger: HTMLButtonElement | null) => {
     statusTriggerRef.current = trigger;

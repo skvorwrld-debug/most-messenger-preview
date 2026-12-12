@@ -64,6 +64,23 @@ const TAB_ORDER: Record<BottomTab, number> = {
   profile: 2,
 };
 
+const PROFILE_SKY_THEME_COLORS: Record<'light' | 'dark', Record<ProfileStatus['weather'], string>> = {
+  light: {
+    sunny: '#4EA8F6',
+    sunset: '#FF8A5B',
+    storm: '#263447',
+    rainy: '#263447',
+    night: '#0F172A',
+  },
+  dark: {
+    sunny: '#162C46',
+    sunset: '#39232C',
+    storm: '#0D131D',
+    rainy: '#0D131D',
+    night: '#0F172A',
+  },
+};
+
 const CHAT_SLIDE_SPRING = { type: 'spring', stiffness: 460, damping: 36, mass: 0.75 } as const;
 const DETAIL_REST = { transform: 'translate3d(0%, 0, 0)' };
 const DETAIL_OFFSCREEN = { transform: 'translate3d(100%, 0, 0)' };
@@ -371,7 +388,11 @@ function AppContent() {
   // Settings & modals
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [profileStatusByMode, setProfileStatusByMode] = useState<Partial<Record<AppModeId, ProfileStatus>>>({});
+  const [profileTopbarBackdrop, setProfileTopbarBackdrop] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light');
+  const [systemPrefersDark, setSystemPrefersDark] = useState(
+    () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+  );
   const [modeModalOpen, setModeModalOpen] = useState(false);
   const [agentMenuOpen, setAgentMenuOpen] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -410,15 +431,64 @@ function AppContent() {
     [chats, selectedChatId]
   );
 
+  const resolvedTheme: 'light' | 'dark' =
+    theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
+
   useEffect(() => {
-    const resolved =
-      theme === 'system'
-        ? window.matchMedia?.('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light'
-        : theme;
-    document.documentElement.setAttribute('data-theme', resolved);
-  }, [theme]);
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!media) return;
+    const handleChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+  }, [resolvedTheme]);
+
+  const activeProfileStatus = profileStatusByMode[modeId] ?? DEFAULT_PROFILE_STATUS;
+  const isFullscreenCall = callOpen && !callMinimized;
+
+  useEffect(() => {
+    let themeColor: string;
+    let topCapBg: string;
+
+    if (isFullscreenCall) {
+      themeColor = resolvedTheme === 'dark' ? '#252932' : '#F5F6F8';
+      topCapBg = 'var(--bg-subpage)';
+    } else if (mobileDetailOpen) {
+      themeColor = resolvedTheme === 'dark' ? '#1C1F26' : '#FFFFFF';
+      topCapBg = 'var(--bg-surface)';
+    } else if (bottomTab === 'profile') {
+      if (profileTopbarBackdrop) {
+        themeColor = resolvedTheme === 'dark' ? '#1C1F26' : '#FFFFFF';
+        topCapBg = 'var(--bg-surface)';
+      } else {
+        const skyColor = PROFILE_SKY_THEME_COLORS[resolvedTheme][activeProfileStatus.weather] ?? '#4EA8F6';
+        themeColor = skyColor;
+        topCapBg = skyColor;
+      }
+    } else {
+      themeColor = resolvedTheme === 'dark' ? '#111317' : '#F5F6F8';
+      topCapBg = 'var(--bg-canvas)';
+    }
+
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = themeColor;
+    document.documentElement.style.setProperty('--ios-top-cap-bg', topCapBg);
+  }, [
+    activeProfileStatus.weather,
+    bottomTab,
+    isFullscreenCall,
+    mobileDetailOpen,
+    profileTopbarBackdrop,
+    resolvedTheme,
+  ]);
 
   // Тост-уведомления полностью отключены. Действия (копирование, сохранение,
   // смена статуса и т.д.) работают как раньше, визуального информирования нет.
@@ -1301,8 +1371,9 @@ function AppContent() {
       return (
         <ProfileView
           mode={mode}
-          status={profileStatusByMode[modeId] ?? DEFAULT_PROFILE_STATUS}
+          status={activeProfileStatus}
           onSelectStatus={(status) => setProfileStatusByMode((current) => ({ ...current, [modeId]: status }))}
+          onTopbarBackdropChange={setProfileTopbarBackdrop}
           modeModalOpen={modeModalOpen}
           notificationsEnabled={notificationsEnabled}
           onToggleNotifications={() => setNotificationsEnabled((v) => !v)}
