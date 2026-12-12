@@ -470,7 +470,7 @@ function AppContent() {
       }
     } else {
       themeColor = resolvedTheme === 'dark' ? '#111317' : '#F5F6F8';
-      topCapBg = 'var(--bg-canvas)';
+      topCapBg = themeColor;
     }
 
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -483,6 +483,10 @@ function AppContent() {
     document.documentElement.style.backgroundColor = themeColor;
     document.body.style.backgroundColor = themeColor;
     document.documentElement.style.setProperty('--ios-top-cap-bg', topCapBg);
+    const statusBarAnchor = document.getElementById('ios-pwa-statusbar-anchor');
+    if (statusBarAnchor) {
+      statusBarAnchor.style.backgroundColor = themeColor;
+    }
   }, [
     activeProfileStatus.weather,
     bottomTab,
@@ -491,6 +495,21 @@ function AppContent() {
     profileTopbarBackdrop,
     resolvedTheme,
   ]);
+
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+    if (!isStandalone) return;
+    document.documentElement.dataset.iosStandalone = 'true';
+    // Trigger one compositor pass so iOS 26 WebKit samples the fixed top anchor immediately
+    const anchor = document.getElementById('ios-pwa-statusbar-anchor');
+    if (!anchor) return;
+    const raf = window.requestAnimationFrame(() => {
+      anchor.style.transform = 'translateZ(0)';
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   // Тост-уведомления полностью отключены. Действия (копирование, сохранение,
   // смена статуса и т.д.) работают как раньше, визуального информирования нет.

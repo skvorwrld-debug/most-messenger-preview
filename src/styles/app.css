@@ -6698,6 +6698,10 @@ button:not(:disabled):not([style*='transform']):active {
   background: rgba(255, 255, 255, 0.36);
 }
 
+#ios-pwa-statusbar-anchor {
+  display: none;
+}
+
 /* =========================================================
    DESKTOP-ONLY FRAME OVERRIDE: FULL-BLEED ON MOBILE & PWA
    Keep centered iPhone 18 Pro mockup strictly for desktop
@@ -6705,12 +6709,57 @@ button:not(:disabled):not([style*='transform']):active {
    on mobile viewports (max-width: 767px) and standalone PWA.
    ========================================================= */
 @media (max-width: 767px), (display-mode: standalone) {
-  html,
-  body,
-  #root {
+  html {
+    overflow: hidden;
     height: 100dvh;
     overscroll-behavior: none;
-    background: var(--ios-top-cap-bg, var(--bg-canvas));
+    background: var(--ios-top-cap-bg, #f5f6f8);
+  }
+
+  body {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--ios-top-cap-bg, #f5f6f8);
+  }
+
+  #root {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--ios-top-cap-bg, #f5f6f8);
+  }
+
+  /* Real DOM fixed top anchor for iOS 26 WebKit color sampler:
+     WebKit ignores ::before/::after and theme-color, and falls back to
+     Liquid Glass progressive top blur unless a real fixed DOM element
+     (top: 0, width >= 80%, height >= 11px, solid background-color) is present. */
+  #ios-pwa-statusbar-anchor {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: max(env(safe-area-inset-top, 0px), 12px);
+    background-color: var(--ios-top-cap-bg, #f5f6f8);
+    pointer-events: none;
+    z-index: 2147483647;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .chatlist-top,
+  .feed-top {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 10px);
+  }
+
+  .detail-header {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 8px);
   }
 
   .iphone-stage,
@@ -6770,21 +6819,21 @@ button:not(:disabled):not([style*='transform']):active {
     filter: none !important;
   }
 
-  /* Start Profile sky hero cleanly right below env(safe-area-inset-top) without
-     negative margin tricks so it meets the solid themed iOS status bar seamlessly */
+  /* Start Profile sky hero cleanly right below the fixed status-bar anchor
+     so it meets the solid themed iOS status bar seamlessly */
   .profile-view {
-    --profile-topbar-padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
-    --profile-hero-height: calc(215px + env(safe-area-inset-top, 0px));
+    --profile-topbar-padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 10px);
+    --profile-hero-height: calc(215px + max(env(safe-area-inset-top, 0px), 12px));
     background: linear-gradient(
       180deg,
       var(--ios-top-cap-bg, var(--bg-surface)) 0,
-      var(--ios-top-cap-bg, var(--bg-surface)) env(safe-area-inset-top, 0px),
-      var(--bg-surface) env(safe-area-inset-top, 0px)
+      var(--ios-top-cap-bg, var(--bg-surface)) max(env(safe-area-inset-top, 0px), 12px),
+      var(--bg-surface) max(env(safe-area-inset-top, 0px), 12px)
     );
   }
 
   .profile-sky-hero {
-    top: env(safe-area-inset-top, 0px);
+    top: max(env(safe-area-inset-top, 0px), 12px);
     margin-top: 0;
     height: 485px;
   }
