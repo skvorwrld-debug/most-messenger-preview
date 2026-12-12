@@ -269,7 +269,9 @@ button {
 
 .chatlist-top {
   padding: calc(var(--safe-top, 50px) + 4px) var(--mode-header-gutter) 10px;
-  background: #f5f6f8;
+  background: var(--bg-canvas);
+  box-shadow: none;
+  border-bottom: none;
   flex-shrink: 0;
   position: relative;
   z-index: 6;
@@ -4409,6 +4411,8 @@ button.files-folder:active .files-stack-paper--middle,
 
 .feed-top {
   background: #f5f6f8;
+  box-shadow: none;
+  border-bottom: none;
   z-index: 6;
   isolation: isolate;
   backdrop-filter: none !important;
@@ -6737,32 +6741,18 @@ button:not(:disabled):not([style*='transform']):active {
     background: var(--ios-top-cap-bg, #f5f6f8);
   }
 
-  /* Real DOM fixed top anchor for iOS 26 WebKit color sampler:
-     WebKit ignores ::before/::after and theme-color, and falls back to
-     Liquid Glass progressive top blur unless a real fixed DOM element
-     (top: 0, width >= 80%, height >= 11px, solid background-color) is present. */
+  /* In regular mobile Safari, keep clean minimal top spacing with no fixed cap */
   #ios-pwa-statusbar-anchor {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: max(env(safe-area-inset-top, 0px), 12px);
-    background-color: var(--ios-top-cap-bg, #f5f6f8);
-    pointer-events: none;
-    z-index: 2147483647;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+    display: none;
   }
 
   .chatlist-top,
   .feed-top {
-    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 10px);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
   }
 
   .detail-header {
-    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 8px);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
   }
 
   .iphone-stage,
@@ -6859,6 +6849,71 @@ button:not(:disabled):not([style*='transform']):active {
   .composer-input-wrap input {
     font-size: 16px;
   }
+}
+
+/* iOS 26 Standalone PWA: WebKit draws a forced Liquid Glass progressive blur
+   across env(safe-area-inset-top) plus ~24px below it. Anchor a solid real DOM
+   plate across the top safe area (pointer-events: auto so WebKit's sampler
+   registers it) AND push interactive headers cleanly below the blur zone so
+   'Личное ▾', '+', and ChatView headers stay 100% crisp for screen recording. */
+@media (display-mode: standalone) {
+  #ios-pwa-statusbar-anchor {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: max(env(safe-area-inset-top, 0px), 12px);
+    background-color: var(--ios-top-cap-bg, #f2f3f5);
+    z-index: 2147483647;
+    box-shadow: none;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .chatlist-top,
+  .feed-top {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 28px);
+  }
+
+  .detail-header {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 26px);
+  }
+
+  .profile-view {
+    --profile-topbar-padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 28px);
+    --profile-hero-height: calc(225px + max(env(safe-area-inset-top, 0px), 12px));
+  }
+}
+
+html[data-ios-standalone='true'] #ios-pwa-statusbar-anchor {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: max(env(safe-area-inset-top, 0px), 12px);
+  background-color: var(--ios-top-cap-bg, #f2f3f5);
+  z-index: 2147483647;
+  box-shadow: none;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-ios-standalone='true'] .chatlist-top,
+html[data-ios-standalone='true'] .feed-top {
+  padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 28px);
+}
+
+html[data-ios-standalone='true'] .detail-header {
+  padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 26px);
+}
+
+html[data-ios-standalone='true'] .profile-view {
+  --profile-topbar-padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 28px);
+  --profile-hero-height: calc(225px + max(env(safe-area-inset-top, 0px), 12px));
 }
 
 /* =========================================================

@@ -468,8 +468,11 @@ function AppContent() {
         themeColor = skyColor;
         topCapBg = skyColor;
       }
-    } else {
+    } else if (bottomTab === 'feed') {
       themeColor = resolvedTheme === 'dark' ? '#111317' : '#F5F6F8';
+      topCapBg = themeColor;
+    } else {
+      themeColor = resolvedTheme === 'dark' ? '#111317' : '#F2F3F5';
       topCapBg = themeColor;
     }
 
