@@ -556,8 +556,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return Math.min(1, Math.max(0, scrollY.get() / opaqueBy));
   });
   const skyDrift = useTransform(smoothScrollY, [0, 150], [0, -36]);
-  // Keep the sky pinned behind the status bar and sticky controls while scrolling or rubber-banding.
-  const skyY = useTransform(() => scrollY.get() + (reduceMotion ? 0 : skyDrift.get()));
+  // Keep the sky behind the sticky controls while the profile content scrolls over it.
+  const skyY = useTransform(() => Math.max(0, scrollY.get()) + (reduceMotion ? 0 : skyDrift.get()));
   const skyOpacity = useTransform(scrollY, [105, 150], [1, 0]);
 
   const measureHeroName = useCallback(() => {

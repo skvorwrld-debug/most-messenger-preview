@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, PresenceContext, motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import { BottomDock } from './components/BottomDock';
 import { ChatListPane } from './components/ChatListPane';
@@ -449,7 +449,7 @@ function AppContent() {
   const activeProfileStatus = profileStatusByMode[modeId] ?? DEFAULT_PROFILE_STATUS;
   const isFullscreenCall = callOpen && !callMinimized;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let themeColor: string;
     let topCapBg: string;
 
@@ -479,7 +479,9 @@ function AppContent() {
       meta.name = 'theme-color';
       document.head.appendChild(meta);
     }
-    meta.content = themeColor;
+    meta.setAttribute('content', themeColor);
+    document.documentElement.style.backgroundColor = themeColor;
+    document.body.style.backgroundColor = themeColor;
     document.documentElement.style.setProperty('--ios-top-cap-bg', topCapBg);
   }, [
     activeProfileStatus.weather,

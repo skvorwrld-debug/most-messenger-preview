@@ -6733,23 +6733,29 @@ button:not(:disabled):not([style*='transform']):active {
     display: none;
   }
 
-  /* Extend Profile sky hero to the absolute top edge behind the iPhone clock
-     and battery icons so sunset/blue/storm skies bleed seamlessly with no seam */
+  /* Start Profile sky hero cleanly right below env(safe-area-inset-top) without
+     negative margin tricks so it meets the solid themed iOS status bar seamlessly */
   .profile-view {
-    --profile-topbar-padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+    --profile-topbar-padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
     --profile-hero-height: calc(215px + env(safe-area-inset-top, 0px));
+    background: linear-gradient(
+      180deg,
+      var(--ios-top-cap-bg, var(--bg-surface)) 0,
+      var(--ios-top-cap-bg, var(--bg-surface)) env(safe-area-inset-top, 0px),
+      var(--bg-surface) env(safe-area-inset-top, 0px)
+    );
   }
 
   .profile-sky-hero {
-    top: 0;
-    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
-    height: calc(485px + env(safe-area-inset-top, 0px));
+    top: env(safe-area-inset-top, 0px);
+    margin-top: 0;
+    height: 485px;
   }
 
   .profile-sky-hero::after {
     background:
-      linear-gradient(180deg, transparent calc(375px + env(safe-area-inset-top, 0px)), var(--bg-surface)),
-      radial-gradient(ellipse 96% 210px at 50% calc(445px + env(safe-area-inset-top, 0px)),
+      linear-gradient(180deg, transparent 375px, var(--bg-surface)),
+      radial-gradient(ellipse 96% 210px at 50% 445px,
         var(--bg-surface),
         color-mix(in srgb, var(--bg-surface) 97%, transparent) 56%,
         transparent
