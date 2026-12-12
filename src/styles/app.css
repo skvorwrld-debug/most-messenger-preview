@@ -6679,6 +6679,7 @@ button:not(:disabled):not([style*='transform']):active {
   #root {
     height: 100dvh;
     overscroll-behavior: none;
+    background: var(--ios-top-cap-bg, var(--bg-canvas));
   }
 
   .iphone-stage,
@@ -6688,7 +6689,7 @@ button:not(:disabled):not([style*='transform']):active {
     padding: 0;
     align-items: stretch;
     justify-content: stretch;
-    background: var(--bg-canvas);
+    background: var(--ios-top-cap-bg, var(--bg-canvas));
   }
 
   .iphone-18-pro,
@@ -6728,21 +6729,31 @@ button:not(:disabled):not([style*='transform']):active {
     -webkit-text-size-adjust: 100%;
   }
 
-  /* Solid opaque top cap covering env(safe-area-inset-top) so scrolling
-     content never bleeds behind the iOS Safari / PWA status bar blur band */
   .iphone-screen::before {
-    content: '';
-    position: fixed;
+    display: none;
+  }
+
+  /* Extend Profile sky hero to the absolute top edge behind the iPhone clock
+     and battery icons so sunset/blue/storm skies bleed seamlessly with no seam */
+  .profile-view {
+    --profile-topbar-padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+    --profile-hero-height: calc(215px + env(safe-area-inset-top, 0px));
+  }
+
+  .profile-sky-hero {
     top: 0;
-    left: 0;
-    right: 0;
-    height: env(safe-area-inset-top, 0px);
-    background: var(--ios-top-cap-bg, var(--bg-canvas));
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    pointer-events: none;
-    z-index: 50;
-    transition: background-color 0.24s ease;
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+    height: calc(485px + env(safe-area-inset-top, 0px));
+  }
+
+  .profile-sky-hero::after {
+    background:
+      linear-gradient(180deg, transparent calc(375px + env(safe-area-inset-top, 0px)), var(--bg-surface)),
+      radial-gradient(ellipse 96% 210px at 50% calc(445px + env(safe-area-inset-top, 0px)),
+        var(--bg-surface),
+        color-mix(in srgb, var(--bg-surface) 97%, transparent) 56%,
+        transparent
+      );
   }
 
   .iphone-statusbar,
