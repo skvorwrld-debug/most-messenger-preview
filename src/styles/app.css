@@ -134,7 +134,6 @@ button {
   background: var(--bg-canvas);
   overflow: clip;
   position: relative;
-  will-change: transform, border-radius;
 }
 
 .sidebar-pane {
@@ -267,10 +266,20 @@ button {
 
 .chatlist-top {
   padding: calc(var(--safe-top, 50px) + 4px) var(--mode-header-gutter) 10px;
-  background: var(--bg-canvas);
+  background: #f5f6f8;
   flex-shrink: 0;
   position: relative;
-  z-index: 6;
+  z-index: 40;
+  isolation: isolate;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  filter: none !important;
+}
+
+[data-theme='dark'] .chatlist-top {
+  background: #111317;
 }
 
 .chatlist-header {
@@ -2580,8 +2589,8 @@ button {
   border-color: rgb(255 255 255 / 28%);
   border-radius: 14px 19px 22px 22px;
   background: linear-gradient(165deg, rgb(255 255 255 / 46%), rgb(239 239 248 / 80%));
-  -webkit-backdrop-filter: blur(7px) !important;
-  backdrop-filter: blur(7px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .files-stack--contracts .files-stack-pocket {
@@ -3736,7 +3745,8 @@ button.files-folder:active .files-stack-paper--middle,
   --profile-topbar-avatar-size: 28px;
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 40;
+  isolation: isolate;
   display: grid;
   grid-template-columns: max-content 1fr 40px;
   align-items: center;
@@ -3745,6 +3755,11 @@ button.files-folder:active .files-stack-paper--middle,
   margin-bottom: calc(-1 * var(--profile-topbar-height));
   padding: var(--profile-topbar-padding-top) var(--profile-topbar-gutter) 1px;
   color: #111318;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  filter: none !important;
 }
 
 .profile-topbar-backdrop {
@@ -3754,6 +3769,11 @@ button.files-folder:active .files-stack-paper--middle,
   background: var(--bg-surface);
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   pointer-events: none;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  filter: none !important;
 }
 
 .profile-topbar-mode {
@@ -4385,7 +4405,18 @@ button.files-folder:active .files-stack-paper--middle,
 }
 
 .feed-top {
-  background: var(--feed-canvas);
+  background: #f5f6f8;
+  z-index: 40;
+  isolation: isolate;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  filter: none !important;
+}
+
+[data-theme='dark'] .feed-top {
+  background: #111317;
 }
 
 .feed-top .chatlist-header {
@@ -6729,8 +6760,14 @@ button:not(:disabled):not([style*='transform']):active {
     -webkit-text-size-adjust: 100%;
   }
 
-  .iphone-screen::before {
-    display: none;
+  .iphone-screen::before,
+  .iphone-screen::after {
+    display: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    filter: none !important;
   }
 
   /* Start Profile sky hero cleanly right below env(safe-area-inset-top) without
@@ -7454,6 +7491,8 @@ button:not(:disabled):not([style*='transform']):active {
 [data-theme='dark'] .mode-trigger:hover,
 .mode-trigger:active,
 [data-theme='dark'] .mode-trigger:active {
+  position: relative !important;
+  z-index: 2 !important;
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
@@ -7468,6 +7507,20 @@ button:not(:disabled):not([style*='transform']):active {
   line-height: 26px !important;
   letter-spacing: -0.02em !important;
   color: var(--ink-heading) !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: geometricPrecision !important;
+  transform: translateZ(0);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  filter: none !important;
+}
+
+.mode-trigger > span {
+  -webkit-font-smoothing: antialiased;
+  transform: translateZ(0);
 }
 
 .mode-active-dot,
