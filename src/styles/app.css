@@ -6668,6 +6668,77 @@ button:not(:disabled):not([style*='transform']):active {
 }
 
 /* =========================================================
+   DESKTOP-ONLY FRAME OVERRIDE: FULL-BLEED ON MOBILE & PWA
+   Keep centered iPhone 18 Pro mockup strictly for desktop
+   (@media (min-width: 768px)); hide frame/bezel/status bar
+   on mobile viewports (max-width: 767px) and standalone PWA.
+   ========================================================= */
+@media (max-width: 767px), (display-mode: standalone) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  .iphone-stage,
+  [data-theme='dark'] .iphone-stage {
+    width: 100vw;
+    height: 100dvh;
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+    background: var(--bg-canvas);
+  }
+
+  .iphone-18-pro,
+  [data-theme='dark'] .iphone-18-pro {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .iphone-btn {
+    display: none;
+  }
+
+  .iphone-bezel {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .iphone-screen {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .iphone-statusbar,
+  .iphone-home-indicator-wrap {
+    display: none;
+  }
+
+  .composer-input-wrap input {
+    font-size: 16px;
+  }
+}
+
+/* =========================================================
    2. LIVE TYPING INDICATOR (3 BOUNCING DOTS + SHIMMER TEXT)
    ========================================================= */
 
