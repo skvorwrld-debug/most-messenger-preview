@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, PanInfo, motion, useDragControls } from 'framer-motion';
 import { ASSETS } from '../data/assets';
 import { AgentSection, ChatItem, ChatMessage, NoteItem } from '../types';
-import { AgentTabs } from './AgentView';
+import { AgentTabs, TripSmartCard } from './AgentView';
 import { Avatar } from './Avatar';
 import { Carousel } from './Carousel';
 import { WeddingAutopilotCard } from './WeddingAutopilotCard';
@@ -80,6 +80,7 @@ interface ChatViewProps {
   onOpenNote?: (note: NoteItem) => void;
   onAddChatNote?: () => void;
   onNotify?: (msg: string) => void;
+  tripActions?: Omit<React.ComponentProps<typeof TripSmartCard>, 'trip'>;
  weddingAutopilotSteps: number | null;
  onStartWeddingAutopilot: () => void;
  onNavigateToWeddingCalendar: () => void;
@@ -266,6 +267,7 @@ interface MessageBubbleItemProps {
   onSaveSummaryToNotes?: (messageId: string) => void;
   onOpenNoteById: (noteId: string) => void;
   onNotify?: (msg: string) => void;
+  tripActions?: ChatViewProps['tripActions'];
 }
 
 const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
@@ -284,10 +286,11 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
   onSaveSummaryToNotes,
   onOpenNoteById,
   onNotify,
+  tripActions,
 }) => {
   const { pressing, handlers } = useLongPress((pt) => onContext(msg, pt));
   const reactionEntries = Object.entries(msg.reactions ?? {}).filter(([, count]) => count > 0);
-  const hasRichAgentCard = Boolean(msg.telemostCard || msg.summaryCard || msg.contextCard);
+  const hasRichAgentCard = Boolean(msg.telemostCard || msg.summaryCard || msg.contextCard || msg.tripCard);
   const photos = msg.photos ?? [];
   const hasMultiPhotos = photos.length > 1;
   const hasGallery = photos.length > 0;
@@ -304,7 +307,7 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
   const hiddenCarouselPhotos = hasMultiPhotos ? Math.max(0, photos.length - carouselItems.length) : 0;
   const hasTags = Boolean(msg.repliesCount || msg.important);
   const showBubble = !hasGallery || Boolean(
-    msg.text || msg.replyTo || hasRichAgentCard || msg.meetingOffer || msg.notePreview || hasTags,
+    msg.text || msg.replyTo || hasRichAgentCard || msg.meetingOffer || msg.notePreview || msg.attachment || hasTags,
   );
 
   const senderAvatarSpec = !msg.isMine && showAvatarColumn ? resolveSenderAvatar(msg.sender, msg.isAgent) : null;
@@ -324,7 +327,7 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
           ) : null}
         </div>
       )}
-      <div className={`msg-wrap ${msg.isMine ? 'mine' : ''} ${hasRichAgentCard ? 'agent-wide' : ''} ${hasGallery ? 'has-gallery' : ''}`}>
+      <div className={`msg-wrap ${msg.isMine ? 'mine' : ''} ${hasRichAgentCard ? 'agent-wide' : ''} ${msg.tripCard ? 'trip-message' : ''} ${hasGallery ? 'has-gallery' : ''}`}>
       {showSenderName && (
         <div className="msg-sender-row">
           {msg.isAgent && (
@@ -397,6 +400,14 @@ const MessageBubbleItem: React.FC<MessageBubbleItemProps> = ({
 
         {msg.text && (
           <div style={{ whiteSpace: 'pre-line' }}>{renderTextWithMentions(msg.text)}</div>
+        )}
+
+        {msg.tripCard && tripActions && <TripSmartCard trip={msg.tripCard} {...tripActions} />}
+
+        {msg.attachment && (
+          <a className="msg-file-link" href={msg.attachment.url} download={msg.attachment.name} onPointerDown={(event) => event.stopPropagation()}>
+            <MenuNoteIcon size={18} /> {msg.attachment.name}
+          </a>
         )}
 
         {/* 1. Interactive Telemost Meeting Created Card (@агент поставь встречу) */}
@@ -821,6 +832,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onStartCall,
   onAddChatNote,
   onNotify,
+  tripActions,
   weddingAutopilotSteps,
   onStartWeddingAutopilot,
   onNavigateToWeddingCalendar,
@@ -855,6 +867,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [attachAnchor, setAttachAnchor] = useState<ContextPoint | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const tripShared = tripActions?.shared;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -862,7 +875,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, 80);
     return () => window.clearTimeout(id);
-  }, [messages.length, isAgentThinking, chat?.id, isAgent, isChatFrozen]);
+  }, [messages.length, isAgentThinking, chat?.id, isAgent, isChatFrozen, tripShared]);
 
   useEffect(() => {
     setReplyDraft(null);
@@ -902,6 +915,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
           m.sender.toLowerCase().includes(searchQuery.trim().toLowerCase())
       )
     : messages;
+  const hasTripMessage = visibleMessages.some((message) => message.tripCard);
+  const weddingCard = (isAgent || chat?.id === 'wedding' || (demoChatId && demoChatId === chat?.id)) && (
+    <WeddingAutopilotCard
+      completedSteps={weddingAutopilotSteps}
+      onStart={onStartWeddingAutopilot}
+      onNavigateToCalendar={onNavigateToWeddingCalendar}
+      onResetDemo={onResetWeddingAutopilot}
+    />
+  );
 
   const isBusyPersonalCall = Boolean(!isAgent && chat && !chat.isGroup && isInCall(chat.presence));
   const isOpenGroupCall = Boolean(!isAgent && chat && chat.isGroup && isInCall(chat.presence));
@@ -976,7 +998,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       ];
 
   return (
-    <div className={`chat-view-root ${isChatFrozen ? 'is-frozen' : ''}`}>
+    <div className={`chat-view-root ${isAgent ? 'agent-chat-view' : ''} ${isChatFrozen ? 'is-frozen' : ''}`}>
       <header className="detail-header">
         <div className="detail-header-left">
           <motion.button
@@ -1137,6 +1159,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       <div className={`chat-canvas ${hasComposerAddon ? 'has-composer-addon' : ''}`}>
         <div className="chat-date-chip">Сегодня</div>
+        {hasTripMessage && weddingCard}
 
         {visibleMessages.map((msg, idx) => {
           const prev = idx > 0 ? visibleMessages[idx - 1] : null;
@@ -1168,18 +1191,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
               onSaveSummaryToNotes={onSaveSummaryToNotes}
               onOpenNoteById={onOpenNoteById}
               onNotify={onNotify}
+              tripActions={tripActions}
             />
           );
         })}
 
-        {(isAgent || chat?.id === 'wedding' || (demoChatId && demoChatId === chat?.id)) && (
-          <WeddingAutopilotCard
-            completedSteps={weddingAutopilotSteps}
-            onStart={onStartWeddingAutopilot}
-            onNavigateToCalendar={onNavigateToWeddingCalendar}
-            onResetDemo={onResetWeddingAutopilot}
-          />
-        )}
+        {!hasTripMessage && weddingCard}
 
         {freezeNoticeText && (
           <div className={`chat-freeze-banner-msg ${isChatFrozen ? 'frozen' : 'thawed'}`}>

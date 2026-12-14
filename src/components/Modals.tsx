@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LayoutGroup, motion } from 'framer-motion';
-import { CALENDAR_DAYS, MODES } from '../data/mockData';
-import { AgentSection, AppModeConfig, AppModeId, NoteItem } from '../types';
+import { CALENDAR_DAYS, formatPlanDay, MODES } from '../data/mockData';
+import { AgentSection, AppModeConfig, AppModeId, NoteItem, TrainTrip } from '../types';
 import {
   AgentIcon,
   BriefcaseIcon,
@@ -16,6 +16,65 @@ import {
   UserIcon,
 } from './Icons';
 import { BottomSheet, IOS_LAYOUT_SPRING } from './MotionPrimitives';
+
+function BoardingPass({ trip, onClose }: { trip: TrainTrip; onClose: () => void }) {
+  const [passengerIndex, setPassengerIndex] = useState(0);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const passenger = trip.passengers[passengerIndex];
+
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div className="boarding-sheet">
+      <header className="boarding-heading">
+        <h2>Посадочные талоны</h2>
+        <button ref={closeRef} type="button" className="boarding-close" aria-label="Закрыть посадочные талоны" onClick={onClose}>
+          <CloseIcon size={18} />
+        </button>
+      </header>
+      <div className="boarding-pass">
+        <div className="boarding-route">
+          <span className="trip-train-badge">{trip.train}</span>
+          <div className="boarding-route-times">
+            <div><strong>{trip.departure}</strong><span>{trip.from}</span></div>
+            <span className="boarding-route-arrow" aria-hidden="true">→</span>
+            <div><strong>{trip.arrival}</strong><span>{trip.to}</span></div>
+          </div>
+          <time dateTime={trip.date}>{formatPlanDay(trip.date, { day: 'numeric', month: 'long', year: 'numeric' })}</time>
+        </div>
+        <div className="boarding-passenger">
+          <div className="boarding-passenger-switch" role="group" aria-label="Выбрать пассажира">
+            {trip.passengers.map(({ seat }, index) => (
+              <button key={seat} type="button" aria-pressed={index === passengerIndex} onClick={() => setPassengerIndex(index)}>
+                Билет {index + 1} из {trip.passengers.length}
+              </button>
+            ))}
+          </div>
+          <div className="boarding-passenger-details" aria-live="polite">
+            <div><small>Пассажир</small><strong>{passenger.name}</strong></div>
+            <div className="boarding-seat"><small>Вагон</small><strong>{trip.carriage}</strong></div>
+            <div className="boarding-seat"><small>Место</small><strong>{passenger.seat}</strong></div>
+          </div>
+          <div className="boarding-qr">
+            <img src={passenger.qrUrl} alt={`QR-код билета на место ${passenger.seat}`} width={152} height={152} />
+            <small>Демо-билет</small>
+          </div>
+        </div>
+      </div>
+      <a className="trip-pill boarding-download" href={trip.tickets.url} download={trip.tickets.name}>Скачать PDF</a>
+    </div>
+  );
+}
+
+export function BoardingPassModal({ open, trip, onClose }: { open: boolean; trip: TrainTrip; onClose: () => void }) {
+  return (
+    <BottomSheet open={open} onClose={onClose} ariaLabel="Посадочные талоны" maxWidth={424}>
+      <BoardingPass trip={trip} onClose={onClose} />
+    </BottomSheet>
+  );
+}
 
 /* Вспомогательные для мягких бейджей тегов: подложка rgba(tagColor, 0.12) + темный текст тега */
 const hexRgb = (hex: string): string => {

@@ -53,6 +53,18 @@ export interface CallTarget {
   avatar?: AvatarSpec;
 }
 
+export interface TrainTrip {
+  train: string;
+  from: string;
+  to: string;
+  date: string;
+  departure: string;
+  arrival: string;
+  carriage: string;
+  passengers: { name: string; seat: string; qrUrl: string }[];
+  tickets: { name: string; url: string };
+}
+
 export interface ChatMessage {
   id: string;
   sender: string;
@@ -62,6 +74,8 @@ export interface ChatMessage {
   text: string;
   time: string;
   photos?: string[];
+  attachment?: { name: string; url: string };
+  tripCard?: TrainTrip;
   extraPhotosCount?: number;
   replyTo?: {
     sender: string;
@@ -133,11 +147,12 @@ export interface ChatItem {
 export interface PlanTask {
   id: string;
   mode?: AppModeId;
-  day: string; // '07'..'13'
+  day: string; // Legacy March demo day ('07'..'13') or an ISO calendar date.
   title: string;
   startHour: number;
   timeLabel: string;
   accentColor: string;
+  reminderAt?: string;
   done?: boolean;
 }
 
@@ -150,7 +165,7 @@ export interface MaterialFolder {
   previewCrop?: CropStyle;
   coverStyle?: 'wedding' | 'design' | 'contracts' | 'documents' | 'birthday' | 'travel';
   sharedWith?: { count: number; avatarSrc: string };
-  items: { name: string; type: string; size: string; date: string }[];
+  items: { name: string; type: string; size: string; date: string; url?: string }[];
 }
 
 export interface NoteItem {

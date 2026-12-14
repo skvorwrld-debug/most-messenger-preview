@@ -2713,7 +2713,6 @@ button.files-folder:active .files-stack-paper--middle,
   border: 1px solid var(--files-bar-border);
   border-radius: 999px;
   background: var(--files-bar);
-  box-shadow: 0 4px 14px rgb(17 19 23 / 10%);
 }
 
 .files-action {
@@ -8351,4 +8350,361 @@ color: #d8f1ff;
   bottom: 4px;
   z-index: 4;
   pointer-events: none;
+}
+
+/* Agent Most trip and boarding passes */
+.agent-chat-view,
+.trip-card,
+.boarding-sheet {
+  --trip-canvas: #f5f6f8;
+  --trip-border: rgba(0, 0, 0, 0.07);
+}
+
+[data-theme='dark'] :is(.agent-chat-view, .trip-card, .boarding-sheet) {
+  --trip-canvas: #111317;
+  --trip-border: var(--border-flat);
+}
+
+.agent-chat-view {
+  background: var(--trip-canvas);
+}
+
+.msg-wrap.trip-message {
+  max-width: min(100%, 400px);
+}
+
+.trip-message .msg-bubble {
+  padding: 10px 10px 7px;
+}
+
+.trip-card,
+.boarding-pass {
+  border: 1px solid var(--trip-border);
+  border-radius: 20px;
+  background: var(--bg-surface);
+  color: var(--ink-strong);
+}
+
+.trip-card {
+  margin-top: 9px;
+  padding: 12px;
+}
+
+.trip-train-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  min-height: 23px;
+  padding: 2px 8px;
+  border: 1px solid var(--trip-border);
+  border-radius: 999px;
+  background: var(--trip-canvas);
+  color: var(--ink-green);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.trip-card-header h2 {
+  margin: 6px 0 3px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.16;
+}
+
+.trip-card-header p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.trip-checklist {
+  margin: 9px 0 10px;
+  padding: 0;
+  border-block-end: 1px solid var(--trip-border);
+  list-style: none;
+}
+
+.trip-checklist > li {
+  border-block-start: 1px solid var(--trip-border);
+}
+
+.trip-check-row {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 0;
+  color: inherit;
+  text-align: left;
+}
+
+button.trip-check-row:hover .trip-check-chevron {
+  color: var(--ink-green);
+}
+
+.trip-check-row strong,
+.trip-check-row small {
+  display: block;
+}
+
+.trip-check-row strong {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+}
+
+.trip-check-row small {
+  color: var(--ink-secondary);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.trip-check-icon {
+  margin-top: 1px;
+  color: var(--accent-green);
+}
+
+.trip-check-chevron {
+  align-self: center;
+  color: var(--ink-secondary);
+}
+
+.trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.trip-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 5px 10px;
+  border: 1px solid var(--trip-border);
+  border-radius: 999px;
+  background: var(--trip-canvas);
+  color: var(--ink-strong);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.trip-pill-primary {
+  background: var(--accent-green);
+  color: #10261b;
+}
+
+.trip-pill[aria-disabled='true'] {
+  color: var(--ink-secondary);
+  cursor: default;
+}
+
+.trip-share-status {
+  color: var(--ink-green);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+}
+
+.trip-share-status:not(:empty) {
+  margin-top: 7px;
+}
+
+:is(.trip-card, .boarding-sheet) :is(button, a):focus-visible,
+.msg-file-link:focus-visible {
+  outline: 2px solid var(--ink-green);
+  outline-offset: 2px;
+}
+
+.msg-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-flat);
+  border-radius: 10px;
+  background: #fff;
+  color: #137744;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.files-sheet-row[href] {
+  color: inherit;
+  text-decoration: none;
+}
+
+.plans-trip-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-flat);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--ink-strong);
+  font-size: 13px;
+  text-align: left;
+}
+
+.plans-trip-shortcut svg {
+  flex: none;
+  color: var(--ink-green);
+}
+
+.plans-trip-shortcut svg:last-child {
+  margin-left: auto;
+}
+
+.plans-event.plans-trip-event {
+  border: 1px solid var(--border-flat);
+  border-inline-start-color: var(--accent-green);
+  background: var(--bg-surface);
+}
+
+.boarding-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.boarding-heading h2 {
+  margin: 0;
+  color: var(--ink-strong);
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.boarding-close {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--trip-border);
+  border-radius: 50%;
+  background: var(--trip-canvas);
+  color: var(--ink-strong);
+}
+
+.boarding-route,
+.boarding-passenger {
+  padding: 11px 13px;
+}
+
+.boarding-route-times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 7px 0;
+}
+
+.boarding-route-times div:last-child {
+  text-align: right;
+}
+
+.boarding-route-times strong,
+.boarding-route-times div span {
+  display: block;
+}
+
+.boarding-route-times strong {
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.boarding-route-times div span {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.boarding-route-arrow {
+  color: var(--ink-green);
+}
+
+.boarding-route time,
+.boarding-passenger small {
+  color: var(--ink-secondary);
+  font-size: 11px;
+}
+
+.boarding-passenger {
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.boarding-passenger-switch {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.boarding-passenger-switch button {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--trip-border);
+  border-radius: 999px;
+  background: var(--trip-canvas);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.boarding-passenger-switch [aria-pressed='true'] {
+  border-color: var(--accent-green);
+  background: var(--bg-green-soft);
+  color: var(--ink-green);
+}
+
+.boarding-passenger-details {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.boarding-passenger-details :is(small, strong) {
+  display: block;
+  line-height: 16px;
+}
+
+.boarding-seat {
+  min-width: 46px;
+  padding: 3px 6px;
+  border: 1px solid var(--trip-border);
+  border-radius: 9px;
+  background: var(--trip-canvas);
+  text-align: center;
+}
+
+.boarding-qr {
+  display: grid;
+  justify-items: center;
+  margin-top: 6px;
+}
+
+.boarding-qr img {
+  display: block;
+  width: 148px;
+  height: 148px;
+  border-radius: 8px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.boarding-download {
+  margin-top: 10px;
+  width: 100%;
 }

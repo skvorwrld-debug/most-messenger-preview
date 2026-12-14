@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { AgentSection } from '../types';
-import { AgentIcon, ChevronLeftIcon } from './Icons';
+import { formatPlanDay, RZD_TRIP_PLAN } from '../data/mockData';
+import { AgentSection, TrainTrip } from '../types';
+import { AgentIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from './Icons';
 import { IOS_LAYOUT_SPRING } from './MotionPrimitives';
 
 const AGENT_TABS: { id: AgentSection; label: string }[] = [
@@ -73,5 +74,56 @@ export function AgentHeader({ modeLabel, inert, onBack, children, ...tabs }: Age
       <AgentTabs {...tabs} />
       {children}
     </header>
+  );
+}
+
+interface TripSmartCardProps {
+  trip: TrainTrip;
+  shared: boolean;
+  onOpenTickets: (trigger: HTMLButtonElement) => void;
+  onShareTickets: () => void;
+  onOpenPlan: () => void;
+  onOpenFiles: () => void;
+}
+
+export function TripSmartCard({ trip, shared, onOpenTickets, onShareTickets, onOpenPlan, onOpenFiles }: TripSmartCardProps) {
+  const date = formatPlanDay(trip.date, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+
+  return (
+    <section className="trip-card" aria-label="Поездка на Сапсане" onPointerDown={(event) => event.stopPropagation()}>
+      <header className="trip-card-header">
+        <span className="trip-train-badge">{trip.train}</span>
+        <h2>{trip.from} → {trip.to}</h2>
+        <p>{date} · {trip.departure} – {trip.arrival}</p>
+        <p>Вагон {trip.carriage} · Места {trip.passengers.map(({ seat }) => seat).join(', ')}</p>
+      </header>
+
+      <ul className="trip-checklist">
+        <li>
+          <button type="button" className="trip-check-row" onClick={onOpenPlan}>
+            <CheckIcon size={16} className="trip-check-icon" />
+            <span><strong>Событие в Календаре</strong><small>{date}, {RZD_TRIP_PLAN.timeLabel} · {RZD_TRIP_PLAN.title}</small></span>
+            <ChevronRightIcon size={14} className="trip-check-chevron" />
+          </button>
+        </li>
+        <li>
+          <button type="button" className="trip-check-row" onClick={onOpenFiles}>
+            <CheckIcon size={16} className="trip-check-icon" />
+            <span><strong>Сохранено в Файлы</strong><small>Папка «Путешествия» · {trip.tickets.name}</small></span>
+            <ChevronRightIcon size={14} className="trip-check-chevron" />
+          </button>
+        </li>
+        <li className="trip-check-row">
+          <CheckIcon size={16} className="trip-check-icon" />
+          <span><strong>Умное напоминание</strong><small>Предупрежу за 2 часа до отправления</small></span>
+        </li>
+      </ul>
+
+      <div className="trip-actions">
+        <button type="button" className="trip-pill trip-pill-primary" aria-haspopup="dialog" onClick={(event) => onOpenTickets(event.currentTarget)}>Открыть билеты</button>
+        <button type="button" className="trip-pill" onClick={onShareTickets} aria-disabled={shared}>Отправить попутчику</button>
+      </div>
+      <div className="trip-share-status" role="status">{shared && '✓ Отправлено в чат «Свадьба»'}</div>
+    </section>
   );
 }

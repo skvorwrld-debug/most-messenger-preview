@@ -8,6 +8,7 @@ import { IPhoneFrame } from './components/IPhoneFrame';
 import { FilesView } from './components/FilesView';
 import {
   AgentMenuModal,
+  BoardingPassModal,
   CreateChatModal,
   MeetingPickerModal,
   ModeModal,
@@ -27,6 +28,7 @@ import { DEFAULT_PROFILE_STATUS, ProfileView, type ProfileStatus } from './compo
 import { VideoCallView } from './components/VideoCallView';
 import { ASSETS } from './data/assets';
 import {
+  formatPlanDay,
   INITIAL_AGENT_MESSAGES_BY_MODE,
   INITIAL_CHATS,
   INITIAL_FOLDERS,
@@ -34,6 +36,9 @@ import {
   INITIAL_TASKS,
   MODES,
   QUICK_CONTACTS,
+  RZD_TRAVEL_FOLDER_ID,
+  RZD_TRIP,
+  RZD_TRIP_PLAN,
 } from './data/mockData';
 import {
   AgentSection,
@@ -63,6 +68,8 @@ const TAB_ORDER: Record<BottomTab, number> = {
   chats: 1,
   profile: 2,
 };
+
+const RZD_SHARE_MESSAGE_ID = 'shared-rzd-758a';
 
 const PROFILE_SKY_THEME_COLORS: Record<'light' | 'dark', Record<ProfileStatus['weather'], string>> = {
   light: {
@@ -366,6 +373,8 @@ function AppContent() {
   // Detail screen state
   const [isAgentActive, setIsAgentActive] = useState<boolean>(false);
   const [agentSection, setAgentSection] = useState<AgentSection>('chat');
+  const [agentHasUnread, setAgentHasUnread] = useState(true);
+  const [openTripFolder, setOpenTripFolder] = useState(false);
   const [selectedChatId, setSelectedChatId] = useState<string | null>('artem');
   const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(false);
 
@@ -395,6 +404,9 @@ function AppContent() {
   );
   const [modeModalOpen, setModeModalOpen] = useState(false);
   const [agentMenuOpen, setAgentMenuOpen] = useState(false);
+  const [boardingPassOpen, setBoardingPassOpen] = useState(false);
+  const boardingPassTrigger = useRef<HTMLButtonElement | null>(null);
+  const tripReminderDelivered = useRef(false);
   const [callOpen, setCallOpen] = useState(false);
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
   const [callMinimized, setCallMinimized] = useState(false);
@@ -409,10 +421,45 @@ function AppContent() {
   );
 
   const agentMessages = agentMessagesByMode[modeId];
+  const personalAgentChatOpen = modeId === 'personal' && mobileDetailOpen && isAgentActive && agentSection === 'chat';
   const unreadCount = useMemo(
-    () => chats.reduce((total, chat) => total + (chat.mode === modeId ? chat.unreadCount ?? 0 : 0), 0),
-    [chats, modeId]
+    () => chats.reduce((total, chat) => total + (chat.mode === modeId ? chat.unreadCount ?? 0 : 0), Number(modeId === 'personal' && agentHasUnread)),
+    [chats, modeId, agentHasUnread]
   );
+
+  useEffect(() => {
+    if (personalAgentChatOpen) setAgentHasUnread(false);
+  }, [personalAgentChatOpen, agentHasUnread]);
+
+  useEffect(() => {
+    if (!notificationsEnabled || tripReminderDelivered.current || !RZD_TRIP_PLAN.reminderAt) return;
+    const reminderAt = Date.parse(RZD_TRIP_PLAN.reminderAt);
+    const departureAt = Date.parse(`${RZD_TRIP.date}T${RZD_TRIP.departure}:00+03:00`);
+
+    let timer: number;
+    function checkReminder() {
+      const now = Date.now();
+      if (now >= departureAt) return;
+      if (now < reminderAt) {
+        timer = window.setTimeout(checkReminder, Math.min(reminderAt - now, 2_147_483_647));
+        return;
+      }
+
+      tripReminderDelivered.current = true;
+      const reminder: ChatMessage = {
+        id: 'ag-p-rzd-758a-reminder',
+        sender: 'Агент Мост',
+        isAgent: true,
+        text: 'Напоминаю: «Сапсан» отправляется сегодня в 09:30 с Ленинградского вокзала. Билеты в папке «Путешествия».',
+        time: nowTime(),
+      };
+      setAgentMessagesByMode((prev) => ({ ...prev, personal: [...prev.personal, reminder] }));
+      setAgentHasUnread(true);
+    }
+
+    checkReminder();
+    return () => window.clearTimeout(timer);
+  }, [notificationsEnabled]);
   const modeTasks = useMemo(
     () => tasks.filter((t) => !t.mode || t.mode === modeId),
     [tasks, modeId]
@@ -701,9 +748,14 @@ function AppContent() {
     );
   };
 
+  const handleSelectAgentSection = (section: AgentSection) => {
+    setOpenTripFolder(false);
+    setAgentSection(section);
+  };
+
   const handleOpenAgent = (section: AgentSection = 'chat') => {
     setIsAgentActive(true);
-    setAgentSection(section);
+    handleSelectAgentSection(section);
     setBottomTab('chats');
     setMobileDetailOpen(true);
   };
@@ -1241,7 +1293,7 @@ function AppContent() {
       },
     ]);
     setSelectedDay(day);
-    notify(`Встреча добавлена в Планы · ${day} марта в ${slot}`);
+    notify(`Встреча добавлена в Планы · ${formatPlanDay(day, { day: 'numeric', month: 'long' })} в ${slot}`);
   };
 
   const cancelMeetingOffer = (messageId: string) => {
@@ -1440,7 +1492,7 @@ function AppContent() {
         onSelectFolder={setActiveFolder}
         selectedChatId={selectedChatId}
         onSelectChat={handleSelectChat}
-        onOpenAgent={() => handleOpenAgent(agentSection)}
+        onOpenAgent={() => handleOpenAgent()}
         onOpenModeModal={() => setModeModalOpen(true)}
         onOpenNewChat={() => setCreateChatKind('chat')}
         onOpenNewGroup={() => setCreateChatKind('group')}
@@ -1450,6 +1502,7 @@ function AppContent() {
         pingedChatIds={pingedChatIds}
         onOpenNoteById={handleOpenNoteById}
         isAgentActive={isAgentActive}
+        agentHasUnread={modeId === 'personal' && agentHasUnread}
         onTogglePin={handleToggleChatPin}
         onToggleUnread={handleToggleChatUnread}
         onToggleMute={handleToggleChatMute}
@@ -1496,6 +1549,27 @@ function AppContent() {
   const weddingAutopilot = useWeddingAutopilot(handleCompleteWeddingAutopilot);
   const clearTaskHighlight = useCallback(() => setHighlightedTaskId(null), []);
 
+  const closeBoardingPass = useCallback(() => {
+    setBoardingPassOpen(false);
+    requestAnimationFrame(() => boardingPassTrigger.current?.focus({ preventScroll: true }));
+  }, []);
+
+  const handleShareTripTickets = () => {
+    const time = nowTime();
+    setChats((prev) => prev.map((chat) => {
+      if (chat.id !== 'wedding' || chat.messages.some(({ id }) => id === RZD_SHARE_MESSAGE_ID)) return chat;
+      const message: ChatMessage = {
+        id: RZD_SHARE_MESSAGE_ID,
+        sender: mode.profileName,
+        isMine: true,
+        text: 'Билеты на «Сапсан» · Москва → Санкт-Петербург · 18 декабря, 09:30',
+        time,
+        attachment: RZD_TRIP.tickets,
+      };
+      return { ...chat, lastSender: 'Вы:', lastMessage: message.text, time, messages: [...chat.messages, message] };
+    }));
+  };
+
   const handleNavigateToWeddingCalendar = () => {
     const task = tasks.find((item) => item.id === 'wedding-autopilot-task');
     if (!task) return;
@@ -1522,8 +1596,9 @@ function AppContent() {
           <FilesView
             modeLabel={mode.label}
             folders={modeFolders}
+            initialFolderId={openTripFolder ? RZD_TRAVEL_FOLDER_ID : undefined}
             agentSection={agentSection}
-            onSelectAgentSection={setAgentSection}
+            onSelectAgentSection={handleSelectAgentSection}
             onOpenAgentMenu={() => setAgentMenuOpen(true)}
             onBack={() => setMobileDetailOpen(false)}
             onAddFolder={handleAddFolder}
@@ -1539,7 +1614,7 @@ function AppContent() {
             selectedDay={selectedDay}
             onSelectDay={setSelectedDay}
             agentSection={agentSection}
-            onSelectAgentSection={setAgentSection}
+            onSelectAgentSection={handleSelectAgentSection}
             onOpenAgentMenu={() => setAgentMenuOpen(true)}
             onBack={() => setMobileDetailOpen(false)}
             onAddTask={handleAddTask}
@@ -1555,7 +1630,7 @@ function AppContent() {
             modeLabel={mode.label}
             notes={modeNotes}
             agentSection={agentSection}
-            onSelectAgentSection={setAgentSection}
+            onSelectAgentSection={handleSelectAgentSection}
             onOpenAgentMenu={() => setAgentMenuOpen(true)}
             onBack={() => setMobileDetailOpen(false)}
             onOpenNote={(n) => setActiveNote(n)}
@@ -1576,7 +1651,7 @@ function AppContent() {
           messages={agentMessages}
           isAgentThinking={Boolean(thinkingByTarget[`agent-${modeId}`])}
           agentSection={agentSection}
-          onSelectAgentSection={setAgentSection}
+          onSelectAgentSection={handleSelectAgentSection}
           onOpenAgentMenu={() => setAgentMenuOpen(true)}
           onBack={() => setMobileDetailOpen(false)}
           onSendMessage={handleSendMessage}
@@ -1592,6 +1667,23 @@ function AppContent() {
           onOpenNoteById={handleOpenNoteById}
           onStartCall={() => startCall()}
           onNotify={notify}
+          tripActions={{
+            shared: chats.some((chat) => chat.id === 'wedding' && chat.messages.some(({ id }) => id === RZD_SHARE_MESSAGE_ID)),
+            onOpenTickets: (trigger) => {
+              boardingPassTrigger.current = trigger;
+              setBoardingPassOpen(true);
+            },
+            onShareTickets: handleShareTripTickets,
+            onOpenPlan: () => {
+              setSelectedDay(RZD_TRIP_PLAN.day);
+              setHighlightedTaskId(RZD_TRIP_PLAN.id);
+              handleSelectAgentSection('plans');
+            },
+            onOpenFiles: () => {
+              setOpenTripFolder(true);
+              setAgentSection('files');
+            },
+          }}
         />
       );
     }
@@ -1649,6 +1741,7 @@ function AppContent() {
       <div className="app-viewport-frame">
         <motion.div
           className="app-shell"
+          inert={boardingPassOpen}
           animate={
             stageScaled
               ? { scale: 0.96, borderRadius: 34, y: 4 }
@@ -1689,6 +1782,8 @@ function AppContent() {
         </motion.div>
 
         {/* Bottom Sheets & Modals (portaled inside the iPhone screen) */}
+        <BoardingPassModal open={boardingPassOpen} trip={RZD_TRIP} onClose={closeBoardingPass} />
+
         <ModeModal
           open={modeModalOpen}
           modes={modes}
@@ -1707,7 +1802,7 @@ function AppContent() {
           activeSection={agentSection}
           onSelectSection={(sec) => {
             setIsAgentActive(true);
-            setAgentSection(sec);
+            handleSelectAgentSection(sec);
             setMobileDetailOpen(true);
           }}
           onClose={() => setAgentMenuOpen(false)}

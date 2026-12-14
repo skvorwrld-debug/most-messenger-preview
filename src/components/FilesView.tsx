@@ -24,6 +24,7 @@ import {
 interface FilesViewProps {
   modeLabel?: string;
   folders: MaterialFolder[];
+  initialFolderId?: string;
   agentSection: AgentSection;
   onSelectAgentSection: (section: AgentSection) => void;
   onOpenAgentMenu: () => void;
@@ -128,6 +129,7 @@ type FilesSheet =
 export function FilesView({
   modeLabel,
   folders,
+  initialFolderId,
   agentSection,
   onSelectAgentSection,
   onOpenAgentMenu,
@@ -140,7 +142,10 @@ export function FilesView({
   const sheetTrigger = useRef<HTMLButtonElement | null>(null);
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [sheet, setSheet] = useState<FilesSheet | null>(null);
+  const [sheet, setSheet] = useState<FilesSheet | null>(() => {
+    const initialFolder = folders.find(({ id }) => id === initialFolderId);
+    return initialFolder ? { kind: 'detail', folder: initialFolder } : null;
+  });
   const [newTitle, setNewTitle] = useState('');
   const [context, setContext] = useState<{ folder: MaterialFolder; point: ContextPoint } | null>(null);
 
@@ -296,16 +301,23 @@ export function FilesView({
             {folder && (
               folder.items.length > 0 ? (
                 <ul className="files-sheet-list">
-                  {folder.items.map((item) => (
-                    <li key={item.name} className="files-sheet-row">
-                      <span className="files-item-icon"><NoteIcon size={18} /></span>
-                      <span className="files-item-info">
-                        <span className="files-item-name">{item.name}</span>
-                        <small>{item.type} · {item.size}</small>
-                      </span>
-                      <small className="files-item-date">{item.date}</small>
-                    </li>
-                  ))}
+                  {folder.items.map((item) => {
+                    const content = (
+                      <>
+                        <span className="files-item-icon"><NoteIcon size={18} /></span>
+                        <span className="files-item-info">
+                          <span className="files-item-name">{item.name}</span>
+                          <small>{item.type} · {item.size}</small>
+                        </span>
+                        <small className="files-item-date">{item.date}</small>
+                      </>
+                    );
+                    return item.url ? (
+                      <li key={item.name}>
+                        <a className="files-sheet-row files-folder-link" href={item.url} download={item.name}>{content}</a>
+                      </li>
+                    ) : <li key={item.name} className="files-sheet-row">{content}</li>;
+                  })}
                 </ul>
               ) : (
                 <p className="files-empty">В этой папке пока нет файлов</p>

@@ -61,6 +61,7 @@ interface ChatListPaneProps {
   pingedChatIds?: Record<string, boolean>;
   onOpenNoteById: (noteId: string) => void;
   isAgentActive: boolean;
+  agentHasUnread?: boolean;
   onTogglePin?: (chatId: string) => void;
   onToggleUnread?: (chatId: string) => void;
   onToggleMute?: (chatId: string) => void;
@@ -314,6 +315,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
   onPingAfterCall,
   pingedChatIds = {},
   isAgentActive,
+  agentHasUnread,
   onTogglePin,
   onToggleUnread,
   onToggleMute,
@@ -662,6 +664,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
   };
 
   const contactHasUnread = (contact: QuickContact) => {
+    if (contact.isAgent) return Boolean(agentHasUnread);
     if (contact.badge && /^\+\d+$/.test(contact.badge)) return true;
     const linked = modeChats.find((chat) => chat.id === contact.chatId);
     return Boolean(linked?.unreadCount && linked.unreadCount > 0);
@@ -703,7 +706,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
                         whileTap={{ scale: 0.9 }}
                         className="navbar-avatar-btn"
                         onClick={() => handleActivateContact(contact)}
-                        aria-label={`${contact.name} · ${contact.statusText}`}
+                        aria-label={`${contact.name} · ${contact.statusText}${contact.isAgent && hasUnread ? ' · Новое сообщение' : ''}`}
                         title={`${contact.name} · ${contact.statusText}`}
                       >
                         <motion.span
@@ -798,7 +801,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
                   } as React.CSSProperties}
                   reduceMotion={reduceMotion}
                   onActivate={() => handleActivateContact(contact)}
-                  aria-label={`${contact.name} · ${contact.statusText}`}
+                  aria-label={`${contact.name} · ${contact.statusText}${contact.isAgent && agentHasUnread ? ' · Новое сообщение' : ''}`}
                   title={`${contact.name} · ${contact.statusText}`}
                 >
                   <span className="people-avatar-float">
@@ -815,6 +818,7 @@ export const ChatListPane: React.FC<ChatListPaneProps> = ({
                         {contact.badge}
                       </span>
                     )}
+                    {contact.isAgent && agentHasUnread && <span className="navbar-avatar-unread-dot" aria-hidden="true" />}
                     {inCall && (
                       <span className="people-video-dot people-call-reveal scrapbook-reveal" aria-hidden="true">
                         {contact.isOpenRoom ? <MenuVideoIcon size={13} /> : <PlayIcon size={13} />}

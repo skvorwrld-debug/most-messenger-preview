@@ -7,6 +7,7 @@ import {
   NoteItem,
   PlanTask,
   QuickContact,
+  TrainTrip,
 } from '../types';
 import { ASSETS, assetUrl } from './assets';
 
@@ -52,6 +53,41 @@ const AGENT_AVATAR = {
   crop: { width: '300.14%', height: '157.58%', left: '-101.49%', top: '-29.81%' },
 };
 
+const rzdAsset = (name: string) => assetUrl(`assets/rzd/${name}`);
+
+export const RZD_TRIP: TrainTrip = {
+  train: 'РЖД · Сапсан № 758А',
+  from: 'Москва',
+  to: 'Санкт-Петербург',
+  date: '2026-12-18',
+  departure: '09:30',
+  arrival: '13:25',
+  carriage: '04',
+  passengers: [
+    { name: 'Людмила Петрова', seat: '12', qrUrl: rzdAsset('seat-12.png') },
+    { name: 'Артём Папилов', seat: '13', qrUrl: rzdAsset('seat-13.png') },
+  ],
+  tickets: { name: 'RZD_758A.pdf', url: rzdAsset('RZD_758A.pdf') },
+};
+
+export const RZD_TRIP_PLAN: PlanTask = {
+  id: 'rzd-758a-station-departure',
+  mode: 'personal',
+  day: RZD_TRIP.date,
+  title: 'Выезд на Ленинградский вокзал',
+  startHour: 8,
+  timeLabel: '08:15',
+  reminderAt: `${RZD_TRIP.date}T07:30:00+03:00`,
+  accentColor: '#19B266',
+};
+
+export const RZD_TRAVEL_FOLDER_ID = 'mat-1';
+
+export function formatPlanDay(day: string, options: Intl.DateTimeFormatOptions): string {
+  const date = day.length === 2 ? `2026-03-${day}` : day;
+  return new Intl.DateTimeFormat('ru', { ...options, timeZone: 'UTC' }).format(new Date(date));
+}
+
 /**
  * «Люди» — избранные контакты текущего режима (не сторис).
  * У каждого человека есть статус Телемоста и контекст от Агента Мост.
@@ -67,7 +103,7 @@ export const QUICK_CONTACTS: QuickContact[] = [
     avatar: AGENT_AVATAR,
     presence: 'online',
     statusText: 'Готов помочь',
-    agentContext: '2 новых саммари звонков и 1 встреча на сегодня в 15:00',
+    agentContext: 'Подготовил поездку на «Сапсане» 18 декабря',
   },
   {
     id: 'qc-bella',
@@ -982,6 +1018,14 @@ export const INITIAL_AGENT_MESSAGES_BY_MODE: Record<AppModeId, ChatMessage[]> = 
         tagColor: '#9797e7',
       },
     },
+    {
+      id: 'ag-p-rzd-758a',
+      sender: 'Агент Мост',
+      isAgent: true,
+      text: 'Увидел покупку билетов РЖД на «Сапсан» Москва → Санкт-Петербург (18 декабря, 09:30). Всё уже подготовил к поездке:',
+      time: '12:16',
+      tripCard: RZD_TRIP,
+    },
   ],
   work: [
     {
@@ -1075,6 +1119,7 @@ export const CALENDAR_DAYS = [
 
 export const INITIAL_TASKS: PlanTask[] = [
   // Личное
+  RZD_TRIP_PLAN,
   {
     id: 't-1',
     mode: 'personal',
@@ -1276,13 +1321,14 @@ export const INITIAL_FOLDERS: MaterialFolder[] = [
     ],
   },
   {
-    id: 'mat-1',
+    id: RZD_TRAVEL_FOLDER_ID,
     mode: 'personal',
     title: 'Путешествия',
-    date: '3 марта',
+    date: '14 декабря',
     previewSrc: folderArtwork('travel'),
     coverStyle: 'travel',
     items: [
+      { ...RZD_TRIP.tickets, type: 'PDF', size: '82 КБ', date: '14 декабря' },
       { name: 'Справка_с_работы.pdf', type: 'PDF', size: '420 КБ', date: '3 марта' },
       { name: 'Бронь_отеля_Рим.pdf', type: 'PDF', size: '1.1 МБ', date: '2 марта' },
       { name: 'Страховка_2026.pdf', type: 'PDF', size: '310 КБ', date: '1 марта' },

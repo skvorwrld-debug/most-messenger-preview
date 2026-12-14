@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { CALENDAR_DAYS } from '../data/mockData';
+import { CALENDAR_DAYS, formatPlanDay, RZD_TRIP_PLAN } from '../data/mockData';
 import { AgentSection, PlanTask } from '../types';
 import { AgentTabs } from './AgentView';
 import {
@@ -34,8 +34,7 @@ interface PlansViewProps {
   onClearHighlight?: () => void;
 }
 
-const MONTH = 'Март';
-const YEAR = 2026;
+const MARCH = '2026-03';
 const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 const HOURS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 const DEMO_NOW = { day: '09', hour: 13, minute: 7 };
@@ -48,13 +47,26 @@ const TEMPLATES = [
   { title: 'Тренировка', Icon: DumbbellIcon, color: 'mint', hour: 18 },
 ];
 
-function getWeekStart(day: number) {
-  const weekday = new Date(Date.UTC(YEAR, 2, day)).getUTCDay();
-  return day - ((weekday + 6) % 7);
+function toCalendarDate(day: string) {
+  return day.length === 2 ? `${MARCH}-${day}` : day;
 }
 
-const FIRST_WEEK = getWeekStart(Number(CALENDAR_DAYS[0].day));
-const LAST_WEEK = getWeekStart(Number(CALENDAR_DAYS[CALENDAR_DAYS.length - 1].day));
+function shiftDate(date: string, days: number) {
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
+}
+
+function getWeekStart(date: string) {
+  return shiftDate(date, -((new Date(date).getUTCDay() + 6) % 7));
+}
+
+function toSelectedDay(date: string) {
+  return date.startsWith(MARCH) ? date.slice(-2) : date;
+}
+
+const FIRST_WEEK = getWeekStart(toCalendarDate(CALENDAR_DAYS[0].day));
+const MARCH_LAST_WEEK = getWeekStart(toCalendarDate(CALENDAR_DAYS[CALENDAR_DAYS.length - 1].day));
 
 export const PlansView: React.FC<PlansViewProps> = ({
   modeLabel,
@@ -76,8 +88,18 @@ export const PlansView: React.FC<PlansViewProps> = ({
   const [templatesOpen, setTemplatesOpen] = useState(true);
   const [title, setTitle] = useState('');
   const [hour, setHour] = useState(DEMO_NOW.hour);
-  const dayTasks = tasks.filter((task) => task.day === selectedDay);
-  const weekStart = getWeekStart(Number(selectedDay));
+  const selectedDate = toCalendarDate(selectedDay);
+  const selectedDateLabel = formatPlanDay(selectedDay, { day: 'numeric', month: 'long' });
+  const dayTasks = tasks.filter((task) => toCalendarDate(task.day) === selectedDate);
+  const hours = dayTasks.some((task) => task.startHour < HOURS[0]) ? [8, 9, ...HOURS] : HOURS;
+  const weekStart = getWeekStart(selectedDate);
+  const lastWeek = tasks.reduce((latest, task) => {
+    const taskWeek = getWeekStart(toCalendarDate(task.day));
+    return taskWeek > latest ? taskWeek : latest;
+  }, MARCH_LAST_WEEK);
+  const month = formatPlanDay(selectedDay, { month: 'long' });
+  const year = selectedDate.slice(0, 4);
+  const tripTask = tasks.find((task) => task.id === RZD_TRIP_PLAN.id);
 
   useEffect(() => {
     if (!highlightedTaskId) return;
@@ -133,23 +155,23 @@ export const PlansView: React.FC<PlansViewProps> = ({
       </header>
 
       <div className="workspace-scroll plans-scroll">
-        <section className="plans-week" aria-label={`${MONTH} ${YEAR}`}>
+        <section className="plans-week" aria-label={`${month} ${year}`}>
           <div className="plans-month-row">
-            <h1>{MONTH} <span>{YEAR}</span></h1>
+            <h1>{month.charAt(0).toUpperCase() + month.slice(1)} <span>{year}</span></h1>
             <div className="plans-week-nav">
               <button
                 type="button"
                 aria-label="Предыдущая неделя"
                 disabled={weekStart <= FIRST_WEEK}
-                onClick={() => onSelectDay(String(weekStart - 7).padStart(2, '0'))}
+                onClick={() => onSelectDay(toSelectedDay(shiftDate(weekStart, -7)))}
               >
                 <ChevronLeftIcon size={16} />
               </button>
               <button
                 type="button"
                 aria-label="Следующая неделя"
-                disabled={weekStart >= LAST_WEEK}
-                onClick={() => onSelectDay(String(weekStart + 7).padStart(2, '0'))}
+                disabled={weekStart >= lastWeek}
+                onClick={() => onSelectDay(toSelectedDay(shiftDate(weekStart, 7)))}
               >
                 <ChevronRightIcon size={16} />
               </button>
@@ -157,24 +179,31 @@ export const PlansView: React.FC<PlansViewProps> = ({
           </div>
           <div className="plans-week-strip" role="group" aria-label="Дни недели">
             {WEEKDAYS.map((weekday, index) => {
-              const date = weekStart + index;
-              const day = String(date).padStart(2, '0');
+              const date = shiftDate(weekStart, index);
+              const day = toSelectedDay(date);
               return (
                 <button
                   key={day}
                   type="button"
                   className="plans-day"
                   aria-pressed={day === selectedDay}
-                  aria-label={`${weekday}, ${date} марта`}
+                  aria-label={`${weekday}, ${formatPlanDay(date, { day: 'numeric', month: 'long' })}`}
                   onClick={() => onSelectDay(day)}
                 >
                   <span className="plans-weekday">{weekday}</span>
-                  <span className="plans-date">{date}</span>
+                  <span className="plans-date">{Number(date.slice(-2))}</span>
                 </button>
               );
             })}
           </div>
         </section>
+
+        {tripTask && selectedDate !== tripTask.day && (
+          <button type="button" className="plans-trip-shortcut" onClick={() => onSelectDay(tripTask.day)}>
+            <CalendarIcon size={16} /> {formatPlanDay(tripTask.day, { day: 'numeric', month: 'long' })} · {tripTask.title}
+            <ChevronRightIcon size={15} />
+          </button>
+        )}
 
         {templatesOpen && (
           <section className="plans-templates" aria-labelledby="plans-templates-heading">
@@ -208,8 +237,8 @@ export const PlansView: React.FC<PlansViewProps> = ({
           </section>
         )}
 
-        <section className="plans-timeline" aria-label={`Расписание на ${Number(selectedDay)} марта`}>
-          {HOURS.map((slot) => {
+        <section className="plans-timeline" aria-label={`Расписание на ${selectedDateLabel}`}>
+          {hours.map((slot) => {
             const showNow = selectedDay === DEMO_NOW.day && slot === DEMO_NOW.hour;
             return (
               <div key={slot} className={`plans-hour-row${showNow ? ' plans-hour-row--now' : ''}`}>
@@ -236,14 +265,19 @@ export const PlansView: React.FC<PlansViewProps> = ({
                       ref={highlighted ? highlightedRef : undefined}
                       type="button"
                       aria-pressed={Boolean(task.done)}
-                      className={`plans-event${highlighted ? ' agent-created-highlight' : ''}`}
+                      className={`plans-event${task.id === RZD_TRIP_PLAN.id ? ' plans-trip-event' : ''}${highlighted ? ' agent-created-highlight' : ''}`}
                       style={{ '--plans-event-accent': task.accentColor } as React.CSSProperties}
                       onClick={() => onToggleTask(task.id)}
                     >
                       <span className="plans-event-title">{task.title}</span>
                       <span className="plans-event-time">{task.timeLabel}</span>
-                      {task.id === WEDDING_TASK_ID && (
+                      {(task.id === WEDDING_TASK_ID || task.id === RZD_TRIP_PLAN.id) && (
                         <span className="plans-agent-badge"><SparkIcon size={12} /> Создано Агентом Мост</span>
+                      )}
+                      {task.reminderAt && (
+                        <time className="plans-event-time" dateTime={task.reminderAt}>
+                          Напоминание в {new Date(task.reminderAt).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' })}
+                        </time>
                       )}
                     </button>
                   );
@@ -264,7 +298,7 @@ export const PlansView: React.FC<PlansViewProps> = ({
 
       <BottomSheet open={creating} onClose={() => setCreating(false)} ariaLabel="Новая задача">
         <form className="plans-task-form" onSubmit={handleSubmit}>
-          <h2 className="sheet-title">Новая задача · {Number(selectedDay)} марта</h2>
+          <h2 className="sheet-title">Новая задача · {selectedDateLabel}</h2>
           <input
             type="text"
             className="field-input"
@@ -278,7 +312,7 @@ export const PlansView: React.FC<PlansViewProps> = ({
           <div>
             <div id="plans-start-time" className="plans-start-time">Время начала</div>
             <div className="plans-time-slots" role="group" aria-labelledby="plans-start-time">
-              {HOURS.map((slot) => (
+              {hours.map((slot) => (
                 <button
                   key={slot}
                   type="button"
