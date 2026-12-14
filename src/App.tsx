@@ -8,7 +8,7 @@ import { IPhoneFrame } from './components/IPhoneFrame';
 import { FilesView } from './components/FilesView';
 import {
   AgentMenuModal,
-  BoardingPassModal,
+  BoardingPassScreen,
   CreateChatModal,
   MeetingPickerModal,
   ModeModal,
@@ -500,7 +500,10 @@ function AppContent() {
     let themeColor: string;
     let topCapBg: string;
 
-    if (isFullscreenCall) {
+    if (boardingPassOpen) {
+      themeColor = resolvedTheme === 'dark' ? '#0F3A6E' : '#1577E6';
+      topCapBg = themeColor;
+    } else if (isFullscreenCall) {
       themeColor = resolvedTheme === 'dark' ? '#252932' : '#F5F6F8';
       topCapBg = 'var(--bg-subpage)';
     } else if (mobileDetailOpen) {
@@ -539,6 +542,7 @@ function AppContent() {
     }
   }, [
     activeProfileStatus.weather,
+    boardingPassOpen,
     bottomTab,
     isFullscreenCall,
     mobileDetailOpen,
@@ -1781,9 +1785,9 @@ function AppContent() {
           </AnimatePresence>
         </motion.div>
 
-        {/* Bottom Sheets & Modals (portaled inside the iPhone screen) */}
-        <BoardingPassModal open={boardingPassOpen} trip={RZD_TRIP} onClose={closeBoardingPass} />
+        <BoardingPassScreen open={boardingPassOpen} trip={RZD_TRIP} onClose={closeBoardingPass} />
 
+        {/* Bottom Sheets & Modals (portaled inside the iPhone screen) */}
         <ModeModal
           open={modeModalOpen}
           modes={modes}

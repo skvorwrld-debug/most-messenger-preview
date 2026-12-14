@@ -59,14 +59,16 @@ export const RZD_TRIP: TrainTrip = {
   train: 'РЖД · Сапсан № 758А',
   coverUrl: rzdAsset('petersburg-winter.webp'),
   from: 'Москва',
+  fromStation: 'Ленинградский вокзал',
   to: 'Санкт-Петербург',
+  toStation: 'Московский вокзал',
   date: '2026-12-18',
   departure: '09:30',
   arrival: '13:25',
   carriage: '04',
   passengers: [
-    { name: 'Людмила Петрова', seat: '12', qrUrl: rzdAsset('seat-12.png') },
-    { name: 'Артём Папилов', seat: '13', qrUrl: rzdAsset('seat-13.png') },
+    { name: 'Людмила Петрова', seat: '12', qrUrl: rzdAsset('seat-12.png'), barcodeUrl: rzdAsset('barcode-12.png') },
+    { name: 'Артём Папилов', seat: '13', qrUrl: rzdAsset('seat-13.png'), barcodeUrl: rzdAsset('barcode-13.png') },
   ],
   tickets: { name: 'RZD_758A.pdf', url: rzdAsset('RZD_758A.pdf') },
 };

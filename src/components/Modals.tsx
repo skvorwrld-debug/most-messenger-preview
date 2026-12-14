@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { LayoutGroup, motion } from 'framer-motion';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import { CALENDAR_DAYS, formatPlanDay, MODES } from '../data/mockData';
 import { AgentSection, AppModeConfig, AppModeId, NoteItem, TrainTrip } from '../types';
 import {
@@ -12,30 +13,164 @@ import {
   FolderIcon,
   MoreHorizontalIcon,
   NoteIcon,
+  ShareIcon,
   StarIcon,
+  TrainIcon,
   TrashIcon,
   UserIcon,
 } from './Icons';
-import { TripRoute } from './AgentView';
-import { BottomSheet, IOS_LAYOUT_SPRING } from './MotionPrimitives';
+import { BottomSheet, IOS_LAYOUT_SPRING, IOS_SPRING, usePhonePortal } from './MotionPrimitives';
+
+function tripDuration(departure: string, arrival: string) {
+  const [departureHours, departureMinutes] = departure.split(':').map(Number);
+  const [arrivalHours, arrivalMinutes] = arrival.split(':').map(Number);
+  const minutes = ((arrivalHours - departureHours) * 60 + arrivalMinutes - departureMinutes + 1440) % 1440;
+  return `${Math.floor(minutes / 60)} ч ${minutes % 60} м в пути`;
+}
+
+function TicketCodeControl({ expanded, controls, onToggle, onReveal }: {
+  expanded: boolean;
+  controls: string;
+  onToggle: () => void;
+  onReveal: () => void;
+}) {
+  const start = useRef<{ id: number; x: number } | null>(null);
+  const dragged = useRef(false);
+  const [offset, setOffset] = useState(0);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    dragged.current = false;
+    if (expanded) return;
+    start.current = { id: event.pointerId, x: event.clientX };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (start.current?.id !== event.pointerId) return;
+    const distance = event.clientX - start.current.x;
+    setOffset(Math.max(0, Math.min(distance, event.currentTarget.clientWidth - 48)));
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (start.current?.id !== event.pointerId) return;
+    const distance = event.clientX - start.current.x;
+    dragged.current = Math.abs(distance) > 8;
+    start.current = null;
+    setOffset(0);
+    if (distance >= Math.min(72, event.currentTarget.clientWidth * 0.35)) onReveal();
+  };
+
+  return (
+    <button
+      type="button"
+      className="boarding-code-control"
+      aria-expanded={expanded}
+      aria-controls={controls}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onLostPointerCapture={() => { start.current = null; setOffset(0); }}
+      onClick={(event) => {
+        if (event.detail === 0 || !dragged.current) onToggle();
+        dragged.current = false;
+      }}
+    >
+      <span className="boarding-code-thumb" style={{ transform: `translateX(${offset}px)` }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+          <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14v4h4v3h3m0-7v3m-7 4h1" />
+          <path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z" />
+        </svg>
+      </span>
+      <span className="boarding-code-label" style={{ opacity: offset > 8 ? 0.35 : 1 }}>
+        {expanded ? 'Показать штрихкод' : 'Показать QR-код'}
+      </span>
+      <span className="boarding-code-chevrons" aria-hidden="true">{expanded ? '‹‹‹' : '›››'}</span>
+    </button>
+  );
+}
 
 function BoardingPass({ trip, onClose }: { trip: TrainTrip; onClose: () => void }) {
   const [passengerIndex, setPassengerIndex] = useState(0);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const [showQr, setShowQr] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
+  const backRef = useRef<HTMLButtonElement>(null);
+  const codeRef = useRef<HTMLDivElement>(null);
   const passenger = trip.passengers[passengerIndex];
+  const titleId = useId();
+  const codeId = useId();
+  const reducedMotion = useReducedMotion();
+  const isPresent = useIsPresent();
+  const date = formatPlanDay(trip.date, { weekday: 'short', day: 'numeric', month: 'long' });
 
   useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true });
+    backRef.current?.focus({ preventScroll: true });
   }, []);
 
+  useEffect(() => {
+    if (showQr) codeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [showQr]);
+
+  const shareTicket = async () => {
+    const url = new URL(trip.tickets.url, window.location.href).href;
+    setShareStatus('');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: trip.train, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareStatus('Ссылка на PDF скопирована');
+    } catch {
+      setShareStatus('Не удалось скопировать ссылку');
+    }
+  };
+
+  const handleNavigationKey = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+    }
+    if (event.key !== 'Tab') return;
+    const controls = event.currentTarget.querySelectorAll<HTMLElement>('button, a[href]');
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
-    <div className="boarding-sheet">
-      <header className="boarding-heading">
-        <h2>Посадочные талоны</h2>
-        <button ref={closeRef} type="button" className="icon-circle-btn boarding-close" aria-label="Закрыть посадочные талоны" onClick={onClose}>
-          <CloseIcon size={18} />
+    <motion.section
+      className="boarding-screen"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      inert={!isPresent}
+      initial={reducedMotion ? false : { x: '100%' }}
+      animate={{ x: 0 }}
+      exit={reducedMotion ? undefined : { x: '100%' }}
+      transition={reducedMotion ? { duration: 0 } : IOS_SPRING}
+      onKeyDown={handleNavigationKey}
+    >
+      <header className="boarding-toolbar">
+        <button ref={backRef} type="button" className="boarding-toolbar-button" aria-label="Назад к чату" onClick={onClose}>
+          <span className="boarding-back-arrow" aria-hidden="true">←</span>
+        </button>
+        <h2 id={titleId}>Билет</h2>
+        <button type="button" className="boarding-toolbar-button" aria-label="Поделиться билетом" onClick={shareTicket}>
+          <ShareIcon size={19} />
         </button>
       </header>
+
       <div className="boarding-passenger-switch" role="group" aria-label="Выбрать пассажира">
         {trip.passengers.map(({ seat }, index) => (
           <button key={seat} type="button" aria-pressed={index === passengerIndex} onClick={() => setPassengerIndex(index)}>
@@ -44,40 +179,67 @@ function BoardingPass({ trip, onClose }: { trip: TrainTrip; onClose: () => void 
         ))}
       </div>
 
-      <article className="boarding-pass" aria-label="Билет на Сапсан">
-        <img className="boarding-cover" src={trip.coverUrl} alt="" width={960} height={320} />
-        <div className="boarding-route">
-          <div className="boarding-route-heading">
-            <strong>{trip.train}</strong>
-            <time dateTime={trip.date}>{formatPlanDay(trip.date, { day: 'numeric', month: 'long' })}</time>
+      <div className="boarding-scroll">
+        <article className={`boarding-pass${showQr ? ' is-qr' : ''}`} aria-label="Билет на Сапсан">
+          <img className="boarding-cover" src={trip.coverUrl} alt="Зимний Санкт-Петербург" width={960} height={320} />
+          <div className="boarding-route" role="group" aria-label={`${trip.from} → ${trip.to}`}>
+            <strong>{trip.from}</strong>
+            <div className="boarding-route-arc" aria-hidden="true">
+              <svg viewBox="0 0 112 39" width="112" height="39" fill="none" preserveAspectRatio="none">
+                <path d="M2 5h50c24 0 42 9 55 31" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 4" strokeLinecap="round" />
+              </svg>
+              <TrainIcon size={17} />
+            </div>
+            <strong>{trip.to}</strong>
           </div>
-          <TripRoute trip={trip} />
-        </div>
-        <div className="boarding-tear" aria-hidden="true" />
-        <div className="boarding-passenger">
-          <dl className="boarding-passenger-details" aria-live="polite">
-            <div><dt>Пассажир</dt><dd>{passenger.name}</dd></div>
-            <div className="boarding-seat"><dt>Вагон</dt><dd>{trip.carriage}</dd></div>
-            <div className="boarding-seat"><dt>Место</dt><dd>{passenger.seat}</dd></div>
-          </dl>
-          <div className="boarding-qr">
-            <img src={passenger.qrUrl} alt={`QR-код билета на место ${passenger.seat}`} width={148} height={148} />
-            <div><strong>QR-код билета</strong><small>Демо-билет</small></div>
+
+          <div className="boarding-tear" aria-hidden="true" />
+          <div className="boarding-schedule">
+            <div className="boarding-schedule-times">
+              <time dateTime={`${trip.date}T${trip.departure}:00+03:00`}>{trip.departure}</time>
+              <span>{tripDuration(trip.departure, trip.arrival)}</span>
+              <time dateTime={`${trip.date}T${trip.arrival}:00+03:00`}>{trip.arrival}</time>
+            </div>
+            <div className="boarding-schedule-stations">
+              <div><time dateTime={trip.date}>{date}</time><span>{trip.fromStation}</span></div>
+              <div><time dateTime={trip.date}>{date}</time><span>{trip.toStation}</span></div>
+            </div>
           </div>
-        </div>
-      </article>
-      <a className="trip-action boarding-download" href={trip.tickets.url} download={trip.tickets.name}>
-        <DownloadIcon size={18} /> Скачать PDF
-      </a>
-    </div>
+
+          <div className="boarding-tear" aria-hidden="true" />
+          <div className="boarding-holder" aria-live="polite">
+            <div><strong>{passenger.name}</strong><small>{trip.train}</small></div>
+            <span>Вагон {trip.carriage} · Место {passenger.seat}</span>
+          </div>
+
+          <div className="boarding-tear" aria-hidden="true" />
+          <div className="boarding-code" id={codeId} ref={codeRef}>
+            {showQr ? (
+              <img className="boarding-qr" src={passenger.qrUrl} alt={`QR-код билета на место ${passenger.seat}`} width={296} height={296} />
+            ) : (
+              <img className="boarding-barcode" src={passenger.barcodeUrl} alt={`Штрихкод билета на место ${passenger.seat}`} width={990} height={168} />
+            )}
+            <small>Демо-билет</small>
+          </div>
+        </article>
+      </div>
+
+      <footer className="boarding-footer">
+        <output className="boarding-share-status">{shareStatus}</output>
+        <a className="boarding-download" href={trip.tickets.url} download={trip.tickets.name} aria-label="Скачать PDF">
+          <DownloadIcon size={21} />
+        </a>
+        <TicketCodeControl expanded={showQr} controls={codeId} onToggle={() => setShowQr((value) => !value)} onReveal={() => setShowQr(true)} />
+      </footer>
+    </motion.section>
   );
 }
 
-export function BoardingPassModal({ open, trip, onClose }: { open: boolean; trip: TrainTrip; onClose: () => void }) {
-  return (
-    <BottomSheet open={open} onClose={onClose} ariaLabel="Посадочные талоны" maxWidth={424}>
-      <BoardingPass trip={trip} onClose={onClose} />
-    </BottomSheet>
+export function BoardingPassScreen({ open, trip, onClose }: { open: boolean; trip: TrainTrip; onClose: () => void }) {
+  const phonePortal = usePhonePortal();
+  return phonePortal && createPortal(
+    <AnimatePresence>{open && <BoardingPass trip={trip} onClose={onClose} />}</AnimatePresence>,
+    phonePortal,
   );
 }
 

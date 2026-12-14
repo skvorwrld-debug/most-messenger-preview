@@ -8354,13 +8354,12 @@ color: #d8f1ff;
 
 /* Agent Most trip and boarding passes */
 .agent-chat-view,
-.trip-card,
-.ios-bottom-sheet:has(.boarding-sheet) {
+.trip-card {
   --trip-canvas: #f5f6f8;
   --trip-border: rgb(0 0 0 / 7%);
 }
 
-[data-theme='dark'] :is(.agent-chat-view, .trip-card, .ios-bottom-sheet:has(.boarding-sheet)) {
+[data-theme='dark'] :is(.agent-chat-view, .trip-card) {
   --trip-canvas: #111317;
   --trip-border: var(--border-flat);
 }
@@ -8377,8 +8376,7 @@ color: #d8f1ff;
   padding: 10px 10px 7px;
 }
 
-.trip-card,
-.boarding-pass {
+.trip-card {
   border: 1px solid var(--trip-border);
   border-radius: 20px;
   background: var(--bg-surface);
@@ -8395,15 +8393,13 @@ color: #d8f1ff;
   background: color-mix(in srgb, var(--bg-surface), var(--bg-green-soft) 55%);
 }
 
-.trip-card-header,
-.boarding-route-heading {
+.trip-card-header {
   display: flex;
   align-items: center;
   gap: 7px;
 }
 
-.trip-card-header h2,
-.boarding-route-heading strong {
+.trip-card-header h2 {
   margin: 0;
   color: var(--ink-strong);
   font-size: 13px;
@@ -8411,8 +8407,7 @@ color: #d8f1ff;
   line-height: 16px;
 }
 
-.trip-card-header time,
-.boarding-route-heading time {
+.trip-card-header time {
   margin-inline-start: auto;
   color: var(--ink-secondary);
   font-size: 12px;
@@ -8612,7 +8607,7 @@ button.trip-check-row:hover .trip-check-chevron {
   white-space: nowrap;
 }
 
-:is(.trip-card, .boarding-sheet) :is(button, a):focus-visible,
+.trip-card :is(button, a):focus-visible,
 .msg-file-link:focus-visible {
   outline: 2px solid var(--ink-green);
   outline-offset: -2px;
@@ -8666,186 +8661,6 @@ button.trip-check-row:hover .trip-check-chevron {
   background: var(--bg-surface);
 }
 
-.ios-bottom-sheet:has(.boarding-sheet) {
-  max-height: 94%;
-  background: var(--trip-canvas);
-}
-
-.boarding-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.boarding-heading h2 {
-  margin: 0;
-  color: var(--ink-strong);
-  font-family: var(--font-display);
-  font-size: clamp(20px, 5.7vw, 24px);
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.boarding-close {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--trip-border);
-  background: var(--bg-surface);
-}
-
-.boarding-passenger-switch {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
-  gap: 3px;
-  padding: 3px;
-  margin: 9px 0 10px;
-  border: 1px solid var(--trip-border);
-  border-radius: 14px;
-  background: var(--bg-surface-soft);
-}
-
-.boarding-passenger-switch button {
-  min-height: 34px;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--ink-secondary);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.boarding-passenger-switch [aria-pressed='true'] {
-  border-color: var(--trip-border);
-  background: var(--bg-surface);
-  color: var(--ink-green);
-}
-
-.boarding-cover {
-  display: block;
-  width: calc(100% - 12px);
-  height: clamp(80px, 13svh, 116px);
-  margin: 6px 6px 0;
-  border-radius: 14px 14px 9px 9px;
-  background: var(--bg-green-soft);
-  object-fit: cover;
-}
-
-.boarding-route {
-  padding: 12px 14px 11px;
-}
-
-.boarding-route .trip-route-stop strong {
-  font-size: 31px;
-}
-
-.boarding-route .trip-route-track {
-  margin-top: 16px;
-}
-
-.boarding-tear {
-  position: relative;
-  height: 1px;
-  margin-inline: 12px;
-  border-top: 1px dashed var(--border-subtle);
-}
-
-.boarding-tear::before,
-.boarding-tear::after {
-  position: absolute;
-  top: -1px;
-  width: 20px;
-  height: 20px;
-  transform: translateY(-50%);
-  border: 1px solid var(--trip-border);
-  border-radius: 50%;
-  background: var(--trip-canvas);
-  content: '';
-}
-
-.boarding-tear::before {
-  left: -23px;
-  clip-path: inset(0 0 0 45%);
-}
-
-.boarding-tear::after {
-  right: -23px;
-  clip-path: inset(0 45% 0 0);
-}
-
-.boarding-passenger {
-  padding: 12px 14px 9px;
-}
-
-.boarding-passenger-details {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-
-.boarding-passenger-details dt,
-.boarding-qr small {
-  color: var(--ink-secondary);
-  font-size: 11px;
-  line-height: 15px;
-}
-
-.boarding-passenger-details dd {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 17px;
-}
-
-.boarding-seat {
-  min-width: 46px;
-  padding: 4px 6px;
-  border: 1px solid var(--trip-border);
-  border-radius: 10px;
-  background: var(--trip-canvas);
-  text-align: center;
-}
-
-.boarding-qr {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 4vw, 20px);
-  margin-top: 9px;
-  border: 1px solid var(--trip-border);
-  border-radius: var(--radius-card);
-  background: var(--trip-canvas);
-}
-
-.boarding-qr img {
-  flex: 0 0 auto;
-  width: clamp(111px, 18svh, 148px);
-  height: auto;
-  border-radius: 9px;
-  background: #fff;
-  image-rendering: pixelated;
-}
-
-.boarding-qr :is(strong, small) {
-  display: block;
-}
-
-.boarding-qr strong {
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 16px;
-}
-
-.boarding-download {
-  width: 100%;
-  min-height: 48px;
-  margin-top: 10px;
-  background: var(--bg-surface);
-}
-
 @media (max-width: 360px) {
   .trip-card-summary {
     padding: 8px 10px;
@@ -8884,30 +8699,479 @@ button.trip-check-row:hover .trip-check-chevron {
   }
 }
 
-@media (max-height: 650px) {
-  .boarding-close {
-    width: 36px;
-    height: 36px;
-  }
+/* Full-screen boarding pass, mounted in the phone portal */
+.boarding-screen {
+  --boarding-canvas: #1577e6;
+  --boarding-paper: #fff;
+  --boarding-perforation: #9dc5ea;
+  --boarding-paper-gutter: 14px;
+  position: absolute;
+  z-index: 110;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(8px, var(--safe-top, 0px)) 12px max(10px, var(--safe-bottom, 0px));
+  overflow: hidden;
+  container-type: size;
+  background: var(--boarding-canvas);
+  color: #fff;
+}
 
-  .boarding-passenger-switch {
-    margin-block: 6px 8px;
-  }
+[data-theme='dark'] .boarding-screen {
+  --boarding-canvas: #0f3a6e;
+  --boarding-paper: #1c1f26;
+  --boarding-perforation: #476d96;
+}
 
+.iphone-screen:has(.boarding-screen) > .iphone-statusbar {
+  color: #fff;
+}
+
+.iphone-screen:has(.boarding-screen) .iphone-home-indicator {
+  background: rgb(255 255 255 / 62%);
+}
+
+html[data-ios-standalone='true'] .boarding-screen {
+  padding-top: calc(var(--safe-top, 0px) + 24px);
+}
+
+.boarding-toolbar {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+}
+
+.boarding-toolbar h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.boarding-toolbar-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 13%);
+  color: #fff;
+}
+
+.boarding-toolbar-button:hover {
+  background: rgb(255 255 255 / 23%);
+}
+
+.boarding-back-arrow {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.boarding-passenger-switch {
+  display: flex;
+  align-self: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 999px;
+  background: rgb(0 26 65 / 25%);
+}
+
+.boarding-passenger-switch button {
+  min-height: 32px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.boarding-passenger-switch [aria-pressed='true'] {
+  background: #e8f4ff;
+  color: #174e81;
+}
+
+.boarding-screen :is(button, a):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.boarding-passenger-switch button:focus-visible {
+  outline-offset: -2px;
+}
+
+.boarding-passenger-switch [aria-pressed='true']:focus-visible {
+  outline-color: #174e81;
+}
+
+.boarding-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+}
+
+.boarding-pass {
+  position: relative;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--boarding-paper-gutter);
+  border-radius: 26px;
+  background: var(--boarding-paper);
+  color: var(--ink-strong);
+}
+
+.boarding-pass::after {
+  position: absolute;
+  inset: auto 30px -1px;
+  height: 7px;
+  background: radial-gradient(circle at center bottom, var(--boarding-canvas) 5px, transparent 5.5px)
+    center bottom / 20px 7px repeat-x;
+  content: '';
+  pointer-events: none;
+}
+
+.boarding-cover {
+  display: block;
+  width: 100%;
+  height: clamp(72px, 24cqh, 172px);
+  flex: none;
+  border-radius: 18px;
+  background: var(--boarding-canvas);
+  object-fit: cover;
+}
+
+.boarding-pass.is-qr .boarding-cover {
+  height: clamp(64px, 19cqh, 138px);
+}
+
+.boarding-route {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  flex: 0 0 64px;
+  row-gap: 5px;
+  margin: 10px 0 4px;
+}
+
+.boarding-route strong {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  align-self: start;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.boarding-route strong:last-child {
+  justify-self: end;
+  align-self: end;
+  text-align: end;
+}
+
+.boarding-route-arc {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-start: 79px;
+  width: min(45%, 144px);
+  height: 32px;
+  color: var(--ink-primary);
+  pointer-events: none;
+}
+
+.boarding-route-arc > svg:first-child {
+  width: 100%;
+  height: 100%;
+}
+
+.boarding-route-arc > .ui-icon {
+  position: absolute;
+  top: -4px;
+  left: 36%;
+  padding: 1px;
+  transform: rotate(12deg);
+  background: var(--boarding-paper);
+}
+
+.boarding-tear {
+  position: relative;
+  flex: none;
+  margin: clamp(7px, 1.8cqh, 14px) 2px;
+  border-top: 1.5px dashed var(--boarding-perforation);
+}
+
+.boarding-tear::before,
+.boarding-tear::after {
+  position: absolute;
+  top: -0.75px;
+  width: 29px;
+  height: 29px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--boarding-canvas);
+  content: '';
+}
+
+.boarding-tear::before {
+  left: calc(-1 * var(--boarding-paper-gutter) - 17px);
+}
+
+.boarding-tear::after {
+  right: calc(-1 * var(--boarding-paper-gutter) - 17px);
+}
+
+.boarding-schedule {
+  display: grid;
+  flex: none;
+  gap: 7px;
+  padding: 4px 3px 6px;
+}
+
+.boarding-schedule-times {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 6px;
+  text-align: center;
+}
+
+.boarding-schedule-times time {
+  justify-self: start;
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.boarding-schedule-times time:last-child {
+  justify-self: end;
+}
+
+.boarding-schedule-times span {
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.boarding-schedule-stations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+.boarding-schedule-stations div:last-child {
+  text-align: end;
+}
+
+.boarding-schedule-stations time,
+.boarding-holder strong {
+  font-weight: 650;
+}
+
+.boarding-schedule-stations span,
+.boarding-holder small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-secondary);
+}
+
+.boarding-holder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 6px;
+  padding: 4px 3px;
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+.boarding-holder small {
+  font-size: 11px;
+}
+
+.boarding-holder > span {
+  flex: none;
+  padding: 5px 7px;
+  border: 1px solid var(--border-flat);
+  border-radius: 8px;
+  background: var(--bg-subpage);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.boarding-code {
+  display: grid;
+  flex: 1 0 auto;
+  gap: 5px;
+  place-items: center;
+  align-content: center;
+  min-width: 0;
+  padding: 2px 0 1px;
+}
+
+.boarding-barcode {
+  display: block;
+  width: 100%;
+  height: clamp(47px, 12cqh, 101px);
+  padding-block: 4px;
+  border-radius: 4px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.boarding-qr {
+  display: block;
+  width: min(58cqw, 28cqh, 222px);
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.boarding-code small {
+  color: var(--ink-secondary);
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.boarding-footer {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+
+.boarding-download,
+.boarding-code-control {
+  display: flex;
+  align-items: center;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 999px;
+  background: #111318;
+  color: #fff;
+}
+
+.boarding-download {
+  flex: 0 0 46px;
+  height: 46px;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.boarding-code-control {
+  position: relative;
+  height: 48px;
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 11px 0 52px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  --button-press-scale: 1;
+}
+
+.boarding-code-thumb {
+  position: absolute;
+  z-index: 1;
+  inset: 2px auto 2px 2px;
+  display: grid;
+  width: 42px;
+  place-items: center;
+  border-radius: 15px;
+  background: #a9d8ff;
+  color: #111318;
+  pointer-events: none;
+}
+
+.boarding-code-label {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.boarding-code-chevrons {
+  color: #a9d8ff;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.12em;
+}
+
+.boarding-share-status {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  padding: 0;
+  border-radius: 12px;
+  background: #111318;
+  color: #fff;
+  font-size: 12px;
+}
+
+.boarding-share-status:not(:empty) {
+  padding: 8px 12px;
+}
+
+@container (max-height: 615px) {
   .boarding-cover {
-    height: clamp(52px, 11svh, 72px);
+    height: clamp(65px, 15cqh, 90px);
   }
 
   .boarding-route {
-    padding-block: 8px;
+    flex-basis: 49px;
+    row-gap: 2px;
+    margin: 6px 0 0;
   }
 
-  .boarding-passenger {
-    padding-block: 8px 6px;
+  .boarding-route-arc {
+    height: 25px;
   }
 
-  .boarding-download {
-    min-height: 44px;
-    margin-top: 7px;
+  .boarding-tear {
+    margin-block: 5px;
+  }
+
+  .boarding-schedule {
+    gap: 4px;
+    padding-block: 1px;
+  }
+
+  .boarding-holder {
+    padding-block: 2px;
+  }
+
+  .boarding-pass.is-qr .boarding-cover {
+    height: 48px;
+    object-position: center 33%;
+  }
+
+  .boarding-qr {
+    max-width: 144px;
+  }
+
+  .boarding-schedule-stations {
+    font-size: 11px;
   }
 }

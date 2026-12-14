@@ -57,12 +57,14 @@ export interface TrainTrip {
   train: string;
   coverUrl: string;
   from: string;
+  fromStation: string;
   to: string;
+  toStation: string;
   date: string;
   departure: string;
   arrival: string;
   carriage: string;
-  passengers: { name: string; seat: string; qrUrl: string }[];
+  passengers: { name: string; seat: string; qrUrl: string; barcodeUrl: string }[];
   tickets: { name: string; url: string };
 }
 
