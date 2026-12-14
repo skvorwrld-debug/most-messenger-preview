@@ -55,6 +55,7 @@ export interface CallTarget {
 
 export interface TrainTrip {
   train: string;
+  coverUrl: string;
   from: string;
   to: string;
   date: string;

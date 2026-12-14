@@ -77,6 +77,19 @@ export const CloseIcon: React.FC<IconProps> = (props) => (
   </SvgBase>
 );
 
+export const TrainIcon: React.FC<IconProps> = (props) => (
+  <SvgBase {...props}>
+    <rect x="5" y="3" width="14" height="15" rx="4" />
+    <path d="M5 10h14m-7-7v7m-4 8-2 3m10-3 2 3M9 14h.01M15 14h.01" />
+  </SvgBase>
+);
+
+export const DownloadIcon: React.FC<IconProps> = (props) => (
+  <SvgBase {...props}>
+    <path d="M12 3v11m-4-4 4 4 4-4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+  </SvgBase>
+);
+
 export const ChevronDownIcon: React.FC<IconProps> = (props) => (
   <SvgBase {...props}>
     <path d="m5 9 5.6 5.6a2 2 0 0 0 2.8 0L19 9" />

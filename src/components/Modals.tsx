@@ -8,6 +8,7 @@ import {
   CalendarIcon,
   ChevronLeftIcon,
   CloseIcon,
+  DownloadIcon,
   FolderIcon,
   MoreHorizontalIcon,
   NoteIcon,
@@ -15,6 +16,7 @@ import {
   TrashIcon,
   UserIcon,
 } from './Icons';
+import { TripRoute } from './AgentView';
 import { BottomSheet, IOS_LAYOUT_SPRING } from './MotionPrimitives';
 
 function BoardingPass({ trip, onClose }: { trip: TrainTrip; onClose: () => void }) {
@@ -30,40 +32,43 @@ function BoardingPass({ trip, onClose }: { trip: TrainTrip; onClose: () => void 
     <div className="boarding-sheet">
       <header className="boarding-heading">
         <h2>Посадочные талоны</h2>
-        <button ref={closeRef} type="button" className="boarding-close" aria-label="Закрыть посадочные талоны" onClick={onClose}>
+        <button ref={closeRef} type="button" className="icon-circle-btn boarding-close" aria-label="Закрыть посадочные талоны" onClick={onClose}>
           <CloseIcon size={18} />
         </button>
       </header>
-      <div className="boarding-pass">
-        <div className="boarding-route">
-          <span className="trip-train-badge">{trip.train}</span>
-          <div className="boarding-route-times">
-            <div><strong>{trip.departure}</strong><span>{trip.from}</span></div>
-            <span className="boarding-route-arrow" aria-hidden="true">→</span>
-            <div><strong>{trip.arrival}</strong><span>{trip.to}</span></div>
-          </div>
-          <time dateTime={trip.date}>{formatPlanDay(trip.date, { day: 'numeric', month: 'long', year: 'numeric' })}</time>
-        </div>
-        <div className="boarding-passenger">
-          <div className="boarding-passenger-switch" role="group" aria-label="Выбрать пассажира">
-            {trip.passengers.map(({ seat }, index) => (
-              <button key={seat} type="button" aria-pressed={index === passengerIndex} onClick={() => setPassengerIndex(index)}>
-                Билет {index + 1} из {trip.passengers.length}
-              </button>
-            ))}
-          </div>
-          <div className="boarding-passenger-details" aria-live="polite">
-            <div><small>Пассажир</small><strong>{passenger.name}</strong></div>
-            <div className="boarding-seat"><small>Вагон</small><strong>{trip.carriage}</strong></div>
-            <div className="boarding-seat"><small>Место</small><strong>{passenger.seat}</strong></div>
-          </div>
-          <div className="boarding-qr">
-            <img src={passenger.qrUrl} alt={`QR-код билета на место ${passenger.seat}`} width={152} height={152} />
-            <small>Демо-билет</small>
-          </div>
-        </div>
+      <div className="boarding-passenger-switch" role="group" aria-label="Выбрать пассажира">
+        {trip.passengers.map(({ seat }, index) => (
+          <button key={seat} type="button" aria-pressed={index === passengerIndex} onClick={() => setPassengerIndex(index)}>
+            Место {seat}
+          </button>
+        ))}
       </div>
-      <a className="trip-pill boarding-download" href={trip.tickets.url} download={trip.tickets.name}>Скачать PDF</a>
+
+      <article className="boarding-pass" aria-label="Билет на Сапсан">
+        <img className="boarding-cover" src={trip.coverUrl} alt="" width={960} height={320} />
+        <div className="boarding-route">
+          <div className="boarding-route-heading">
+            <strong>{trip.train}</strong>
+            <time dateTime={trip.date}>{formatPlanDay(trip.date, { day: 'numeric', month: 'long' })}</time>
+          </div>
+          <TripRoute trip={trip} />
+        </div>
+        <div className="boarding-tear" aria-hidden="true" />
+        <div className="boarding-passenger">
+          <dl className="boarding-passenger-details" aria-live="polite">
+            <div><dt>Пассажир</dt><dd>{passenger.name}</dd></div>
+            <div className="boarding-seat"><dt>Вагон</dt><dd>{trip.carriage}</dd></div>
+            <div className="boarding-seat"><dt>Место</dt><dd>{passenger.seat}</dd></div>
+          </dl>
+          <div className="boarding-qr">
+            <img src={passenger.qrUrl} alt={`QR-код билета на место ${passenger.seat}`} width={148} height={148} />
+            <div><strong>QR-код билета</strong><small>Демо-билет</small></div>
+          </div>
+        </div>
+      </article>
+      <a className="trip-action boarding-download" href={trip.tickets.url} download={trip.tickets.name}>
+        <DownloadIcon size={18} /> Скачать PDF
+      </a>
     </div>
   );
 }

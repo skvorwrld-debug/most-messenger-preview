@@ -57,6 +57,7 @@ const rzdAsset = (name: string) => assetUrl(`assets/rzd/${name}`);
 
 export const RZD_TRIP: TrainTrip = {
   train: 'РЖД · Сапсан № 758А',
+  coverUrl: rzdAsset('petersburg-winter.webp'),
   from: 'Москва',
   to: 'Санкт-Петербург',
   date: '2026-12-18',
@@ -1328,7 +1329,7 @@ export const INITIAL_FOLDERS: MaterialFolder[] = [
     previewSrc: folderArtwork('travel'),
     coverStyle: 'travel',
     items: [
-      { ...RZD_TRIP.tickets, type: 'PDF', size: '82 КБ', date: '14 декабря' },
+      { ...RZD_TRIP.tickets, type: 'PDF', size: '154 КБ', date: '14 декабря' },
       { name: 'Справка_с_работы.pdf', type: 'PDF', size: '420 КБ', date: '3 марта' },
       { name: 'Бронь_отеля_Рим.pdf', type: 'PDF', size: '1.1 МБ', date: '2 марта' },
       { name: 'Страховка_2026.pdf', type: 'PDF', size: '310 КБ', date: '1 марта' },

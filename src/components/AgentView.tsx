@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { formatPlanDay, RZD_TRIP_PLAN } from '../data/mockData';
 import { AgentSection, TrainTrip } from '../types';
-import { AgentIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from './Icons';
+import { AgentIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, TrainIcon } from './Icons';
 import { IOS_LAYOUT_SPRING } from './MotionPrimitives';
 
 const AGENT_TABS: { id: AgentSection; label: string }[] = [
@@ -86,23 +86,42 @@ interface TripSmartCardProps {
   onOpenFiles: () => void;
 }
 
+export function TripRoute({ trip }: { trip: TrainTrip }) {
+  return (
+    <div className="trip-route" role="group" aria-label={`${trip.from} → ${trip.to}`}>
+      <div className="trip-route-stop">
+        <strong>{trip.departure}</strong><span>{trip.from}</span>
+      </div>
+      <span className="trip-route-track" aria-hidden="true" />
+      <div className="trip-route-stop">
+        <strong>{trip.arrival}</strong><span>{trip.to}</span>
+      </div>
+    </div>
+  );
+}
+
 export function TripSmartCard({ trip, shared, onOpenTickets, onShareTickets, onOpenPlan, onOpenFiles }: TripSmartCardProps) {
-  const date = formatPlanDay(trip.date, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+  const date = formatPlanDay(trip.date, { day: 'numeric', month: 'long' });
+  const shortDate = formatPlanDay(trip.date, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+  const shareConfirmation = 'Отправлено в чат «Свадьба»';
 
   return (
     <section className="trip-card" aria-label="Поездка на Сапсане" onPointerDown={(event) => event.stopPropagation()}>
-      <header className="trip-card-header">
-        <span className="trip-train-badge">{trip.train}</span>
-        <h2>{trip.from} → {trip.to}</h2>
-        <p>{date} · {trip.departure} – {trip.arrival}</p>
-        <p>Вагон {trip.carriage} · Места {trip.passengers.map(({ seat }) => seat).join(', ')}</p>
-      </header>
+      <div className="trip-card-summary">
+        <header className="trip-card-header">
+          <span className="trip-train-mark"><TrainIcon size={18} /></span>
+          <h2>{trip.train}</h2>
+          <time dateTime={trip.date}>{date}</time>
+        </header>
+        <TripRoute trip={trip} />
+        <p className="trip-card-seats">Вагон {trip.carriage} · Места {trip.passengers.map(({ seat }) => seat).join(', ')}</p>
+      </div>
 
       <ul className="trip-checklist">
         <li>
           <button type="button" className="trip-check-row" onClick={onOpenPlan}>
             <CheckIcon size={16} className="trip-check-icon" />
-            <span><strong>Событие в Календаре</strong><small>{date}, {RZD_TRIP_PLAN.timeLabel} · {RZD_TRIP_PLAN.title}</small></span>
+            <span><strong>Событие в Календаре</strong><small>{shortDate}, {RZD_TRIP_PLAN.timeLabel} · {RZD_TRIP_PLAN.title}</small></span>
             <ChevronRightIcon size={14} className="trip-check-chevron" />
           </button>
         </li>
@@ -120,10 +139,14 @@ export function TripSmartCard({ trip, shared, onOpenTickets, onShareTickets, onO
       </ul>
 
       <div className="trip-actions">
-        <button type="button" className="trip-pill trip-pill-primary" aria-haspopup="dialog" onClick={(event) => onOpenTickets(event.currentTarget)}>Открыть билеты</button>
-        <button type="button" className="trip-pill" onClick={onShareTickets} aria-disabled={shared}>Отправить попутчику</button>
+        <button type="button" className="primary-green-btn trip-action trip-action-primary" aria-haspopup="dialog" onClick={(event) => onOpenTickets(event.currentTarget)}>
+          Открыть билеты
+        </button>
+        <button type="button" className="trip-action" onClick={() => { if (!shared) onShareTickets(); }} aria-disabled={shared}>
+          {shared ? `✓ ${shareConfirmation}` : 'Отправить попутчику'}
+        </button>
       </div>
-      <div className="trip-share-status" role="status">{shared && '✓ Отправлено в чат «Свадьба»'}</div>
+      <span className="trip-share-announcement" role="status">{shared && shareConfirmation}</span>
     </section>
   );
 }
